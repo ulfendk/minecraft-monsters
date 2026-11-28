@@ -11,6 +11,7 @@ import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * Server-side checks run by `./gradlew runGameTest` (and in CI): sizes, immunities
@@ -166,16 +167,19 @@ public class MonsterGameTests {
 		helper.succeedWhen(() -> helper.assertEntityPresent(EntityTypes.ARROW));
 	}
 
-	/** The Mutant Creeper's blast hurts what is close and leaves the creeper unharmed. */
+	/** The Mutant Creeper's blast hurts what is close, breaks blocks and leaves the creeper unharmed. */
 	@GameTest(maxTicks = 100)
 	public void mutantCreeperBlasts(GameTestHelper helper) {
 		ElementalMonster creeper = spawn(helper, "mutant_creeper", 3, 3);
 		Mob v = villager(helper, 5, 3);
+		BlockPos wall = new BlockPos(3, 2, 5);
+		helper.setBlock(wall, Blocks.STONE);
 		float creeperBefore = creeper.getHealth(), before = v.getHealth();
 		creeper.startFuse();
 		helper.runAfterDelay(40, () -> {
 			if (v.isAlive() && v.getHealth() >= before) helper.fail("The villager was not hurt by the blast");
 			if (!creeper.isAlive() || creeper.getHealth() < creeperBefore) helper.fail("The Mutant Creeper was hurt by its own blast");
+			if (!helper.getBlockState(wall).isAir()) helper.fail("The blast did not break the stone next to it");
 			helper.succeed();
 		});
 	}

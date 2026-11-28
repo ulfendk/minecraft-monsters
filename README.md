@@ -21,7 +21,7 @@ All eleven are as big as a [werewolf](https://github.com/ulfendk/minecraft-werew
 | Demon Imp | The Nether, rarely the Overworld at night | Fast, fire immune, teleports, may blink behind whoever hits it | Imp Tail |
 | Zombie King | The Overworld at night | Undead; calls zombies up out of the ground to fight for it | King's Crown |
 | Skeletal Mutant | The Overworld at night, caves, Soul Sand Valleys | Undead, four arms; volleys of arrows; burns in the sun | Mutant Bone |
-| Mutant Creeper | The Overworld at night | Swells up and explodes without dying (no block damage); explosions can't hurt it | Blast Core |
+| Mutant Creeper | The Overworld at night | Swells up and explodes without dying, breaking blocks like a creeper; explosions can't hurt it | Blast Core |
 
 English and Danish texts.
 

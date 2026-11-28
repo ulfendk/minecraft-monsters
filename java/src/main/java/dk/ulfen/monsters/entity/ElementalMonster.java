@@ -273,13 +273,13 @@ public class ElementalMonster extends Monster implements GeoEntity, RangedAttack
 		return came;
 	}
 
-	/** Mutant Creeper: hisses and swells when a player comes close, then blows without dying. */
+	/** Mutant Creeper: hisses and swells when a player comes close, then blows without dying. Breaks blocks unless mobGriefing is off. */
 	private void tickBlast(ServerLevel level) {
 		Species.Blast b = species().blast();
 		if (b == null) return;
 		if (this.fuse > 0) {
 			if (--this.fuse == 0) {
-				level.explode(this, getX(), getY() + 1, getZ(), b.power(), Level.ExplosionInteraction.NONE);
+				level.explode(this, getX(), getY() + 1, getZ(), b.power(), Level.ExplosionInteraction.MOB);
 				this.blastCooldown = b.cooldown() * 20;
 			}
 			return;

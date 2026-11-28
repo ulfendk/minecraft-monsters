@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.2.1] - 2026-11-28
+- The Mutant Creeper's blast now breaks blocks, like a creeper's (unless the `mobGriefing` game rule is off).
+
 ## [0.2.0] - 2026-11-28
 - Three new monsters, as big as the others:
   - **Zombie King** (the Overworld at night): undead, in a robe, cape and golden crown that keeps the sun off. When it sees a player it raises its arms and calls up to three zombies out of the ground (never more than six around it).

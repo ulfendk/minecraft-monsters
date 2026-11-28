@@ -156,7 +156,10 @@ function summon(king, m, now) {
 
 const blastReady = new Map();
 
-/** The Mutant Creeper hisses, swells up and explodes – and lives to do it again. */
+/**
+ * The Mutant Creeper hisses, swells up and explodes – and lives to do it again.
+ * Like a creeper's, the blast breaks blocks unless mobGriefing is off.
+ */
 function blast(creeper, m, now) {
   const { trigger, fuseTicks, power, cooldown } = m.blast;
   if (now < (blastReady.get(creeper.id) ?? 0)) return;
@@ -168,7 +171,7 @@ function blast(creeper, m, now) {
   system.runTimeout(() => safely(() => {
     if (!creeper.isValid) return;
     const { x, y, z } = creeper.location;
-    creeper.dimension.createExplosion({ x, y: y + 1, z }, power, { breaksBlocks: false, causesFire: false, source: creeper });
+    creeper.dimension.createExplosion({ x, y: y + 1, z }, power, { breaksBlocks: world.gameRules.mobGriefing, causesFire: false, source: creeper });
   }), fuseTicks);
 }
 
