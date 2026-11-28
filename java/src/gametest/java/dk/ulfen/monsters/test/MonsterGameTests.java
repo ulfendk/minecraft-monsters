@@ -1,0 +1,145 @@
+package dk.ulfen.monsters.test;
+
+import dk.ulfen.monsters.MonsterRegistry;
+import dk.ulfen.monsters.entity.ElementalMonster;
+import dk.ulfen.monsters.species.Species;
+import dk.ulfen.monsters.species.SpeciesRegistry;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+
+/**
+ * Server-side checks run by `./gradlew runGameTest` (and in CI): sizes, immunities
+ * and each monster's power. Powers are triggered by calling doHurtTarget directly
+ * on villagers that stand still.
+ */
+public class MonsterGameTests {
+	private static final String MIDNIGHT = "monsters:midnight";
+
+	private static ElementalMonster spawn(GameTestHelper helper, String id, int x, int z) {
+		ElementalMonster m = helper.spawn(MonsterRegistry.type(id), new BlockPos(x, 1, z));
+		m.setNoAi(true);
+		return m;
+	}
+
+	private static Mob villager(GameTestHelper helper, int x, int z) {
+		Mob v = helper.spawn(EntityTypes.VILLAGER, new BlockPos(x, 1, z));
+		v.setNoAi(true);
+		return v;
+	}
+
+	/** Every monster is as big as the werewolf in beast form: about four blocks tall. */
+	@GameTest(maxTicks = 100)
+	public void werewolfSized(GameTestHelper helper) {
+		int x = 1;
+		for (Species s : SpeciesRegistry.all()) {
+			ElementalMonster m = spawn(helper, s.id(), x, 2);
+			if (m.getBbHeight() < 3.5F || m.getBbHeight() > 4.1F) helper.fail(s.id() + " is " + m.getBbHeight() + " blocks tall");
+			if (m.getBbWidth() < 0.9F) helper.fail(s.id() + " is only " + m.getBbWidth() + " blocks wide");
+		}
+		helper.succeed();
+	}
+
+	/** Lava, fire and the demons can't burn; the others can. */
+	@GameTest(maxTicks = 100)
+	public void fireImmunity(GameTestHelper helper) {
+		for (Species s : SpeciesRegistry.all()) {
+			boolean immune = MonsterRegistry.type(s.id()).fireImmune();
+			if (immune != s.traits().fireImmune()) helper.fail(s.id() + " fire immune = " + immune);
+		}
+		if (!MonsterRegistry.type("lava_fiend").fireImmune() || MonsterRegistry.type("rock_golem").fireImmune()) helper.fail("Wrong fire immunity");
+		helper.succeed();
+	}
+
+	/** Stone takes half damage. */
+	@GameTest(maxTicks = 100)
+	public void rockGolemArmor(GameTestHelper helper) {
+		ElementalMonster golem = spawn(helper, "rock_golem", 2, 2);
+		ElementalMonster titan = spawn(helper, "earth_titan", 5, 5);
+		float g = golem.getHealth(), t = titan.getHealth();
+		golem.hurtServer(helper.getLevel(), helper.getLevel().damageSources().magic(), 4.0F);
+		titan.hurtServer(helper.getLevel(), helper.getLevel().damageSources().magic(), 4.0F);
+		if (Math.abs(g - golem.getHealth() - 2.0F) > 0.01F) helper.fail("Rock golem lost " + (g - golem.getHealth()) + ", expected 2");
+		if (Math.abs(t - titan.getHealth() - 4.0F) > 0.01F) helper.fail("Earth titan lost " + (t - titan.getHealth()) + ", expected 4");
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 100)
+	public void lavaFiendBurns(GameTestHelper helper) {
+		ElementalMonster fiend = spawn(helper, "lava_fiend", 2, 2);
+		Mob v = villager(helper, 3, 4);
+		fiend.doHurtTarget(helper.getLevel(), v);
+		if (!v.isOnFire()) helper.fail("The Lava Fiend's target is not burning");
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 100)
+	public void earthTitanSlams(GameTestHelper helper) {
+		ElementalMonster titan = spawn(helper, "earth_titan", 2, 2);
+		Mob hit = villager(helper, 3, 4);
+		Mob bystander = villager(helper, 5, 2);
+		float before = bystander.getHealth();
+		titan.doHurtTarget(helper.getLevel(), hit);
+		if (!bystander.hasEffect(MobEffects.SLOWNESS)) helper.fail("The bystander was not slowed");
+		if (bystander.getHealth() >= before) helper.fail("The bystander was not hurt");
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 100)
+	public void waterElementalDrenches(GameTestHelper helper) {
+		ElementalMonster water = spawn(helper, "water_elemental", 2, 2);
+		Mob v = villager(helper, 3, 4);
+		v.igniteForSeconds(5);
+		water.doHurtTarget(helper.getLevel(), v);
+		if (!v.hasEffect(MobEffects.WEAKNESS) || !v.hasEffect(MobEffects.SLOWNESS)) helper.fail("The target is not slow and weak");
+		if (v.isOnFire()) helper.fail("The target is still burning");
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 100)
+	public void airElementalLaunches(GameTestHelper helper) {
+		ElementalMonster air = spawn(helper, "air_elemental", 2, 2);
+		Mob v = villager(helper, 3, 4);
+		air.doHurtTarget(helper.getLevel(), v);
+		if (v.getDeltaMovement().y < 0.5) helper.fail("The target was only thrown up at " + v.getDeltaMovement().y);
+		helper.succeed();
+	}
+
+	/** Fire elementals are hurt by water, like blazes. */
+	@GameTest(maxTicks = 100)
+	public void fireHatesWater(GameTestHelper helper) {
+		if (!spawn(helper, "fire_elemental", 2, 2).isSensitiveToWater()) helper.fail("The Fire Elemental is not hurt by water");
+		if (spawn(helper, "water_elemental", 5, 5).isSensitiveToWater()) helper.fail("The Water Elemental is hurt by water");
+		helper.succeed();
+	}
+
+	/** The Air Elemental flies and the Water Elemental breathes underwater. */
+	@GameTest(maxTicks = 100)
+	public void movement(GameTestHelper helper) {
+		if (!(spawn(helper, "air_elemental", 2, 2).getNavigation() instanceof net.minecraft.world.entity.ai.navigation.FlyingPathNavigation)) helper.fail("The Air Elemental can't fly");
+		if (!spawn(helper, "water_elemental", 5, 5).canBreatheUnderwater()) helper.fail("The Water Elemental can drown");
+		helper.succeed();
+	}
+
+	/** The Demon Imp can blink to an open spot. */
+	@GameTest(maxTicks = 100)
+	public void impBlinks(GameTestHelper helper) {
+		ElementalMonster imp = spawn(helper, "demon_imp", 1, 1);
+		BlockPos to = helper.absolutePos(new BlockPos(5, 1, 5));
+		if (!imp.blinkTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5)) helper.fail("The imp could not teleport");
+		helper.succeed();
+	}
+
+	/** They hunt villagers (and players, through the same kind of goal). */
+	@GameTest(environment = MIDNIGHT, maxTicks = 200)
+	public void huntsVillagers(GameTestHelper helper) {
+		ElementalMonster brute = helper.spawn(MonsterRegistry.type("demon_brute"), new BlockPos(1, 1, 1));
+		Mob v = villager(helper, 5, 5);
+		helper.succeedWhen(() -> {
+			if (brute.getTarget() != v) helper.fail("The Demon Brute has not targeted the villager");
+		});
+	}
+}

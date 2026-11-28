@@ -1,0 +1,27 @@
+{
+	"schemaVersion": 1,
+	"id": "monsters",
+	"version": "${version}",
+	"name": "Elemental Monsters",
+	"description": "Four block tall rock, lava, earth, water, air and fire monsters and two demons, each with its own power.",
+	"authors": ["ulfendk"],
+	"contact": {
+		"homepage": "https://ulfendk.github.io/minecraft-monsters/",
+		"sources": "https://github.com/ulfendk/minecraft-monsters",
+		"issues": "https://github.com/ulfendk/minecraft-monsters/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/monsters/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["dk.ulfen.monsters.ElementalMonsters"],
+		"client": ["dk.ulfen.monsters.client.ElementalMonstersClient"]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*",
+		"geckolib": ">=5.5"
+	}
+}

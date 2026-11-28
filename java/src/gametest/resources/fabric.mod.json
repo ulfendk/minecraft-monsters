@@ -1,0 +1,18 @@
+{
+	"schemaVersion": 1,
+	"id": "monsters-test",
+	"version": "1.0.0",
+	"name": "Elemental Monsters tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": [
+			"dk.ulfen.monsters.test.MonsterGameTests"
+		],
+		"fabric-client-gametest": [
+			"dk.ulfen.monsters.test.MonsterClientGameTest"
+		]
+	},
+	"depends": {
+		"monsters": "*"
+	}
+}

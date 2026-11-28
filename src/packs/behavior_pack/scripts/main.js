@@ -1,0 +1,208 @@
+import { GameMode, ItemStack, system, world } from '@minecraft/server';
+import { ITEMS, MONSTERS } from './data.js';
+
+const NS = 'monsters';
+const DIMENSIONS = ['overworld', 'nether', 'the_end'];
+const NOT_PLAYING = [GameMode.Creative, GameMode.Spectator];
+
+/** Ambient particles for each kind of monster (see `particle` in src/monsters/*.mjs). */
+const PARTICLES = {
+  lava: 'minecraft:lava_particle',
+  flame: 'minecraft:basic_flame_particle',
+  smoke: 'minecraft:basic_smoke_particle',
+  water: 'minecraft:water_wake_particle',
+  cloud: 'minecraft:white_smoke_particle',
+  portal: 'minecraft:portal_reverse_particle',
+};
+
+const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+const flat = (v, length = 1) => {
+  const d = Math.hypot(v.x, v.z) || 1;
+  return { x: (v.x / d) * length, z: (v.z / d) * length };
+};
+
+/** Run fn, ignoring entities that have unloaded or died in the meantime. */
+function safely(fn) {
+  try {
+    fn();
+  } catch {
+    // The chunk may have unloaded or the entity may be gone.
+  }
+}
+
+/** Living creatures within `radius` of `at`, apart from monsters of this add-on. */
+function victimsAround(dimension, at, radius) {
+  return dimension.getEntities({ location: at, maxDistance: radius, excludeFamilies: [NS], excludeGameModes: NOT_PLAYING })
+    .filter((e) => e.typeId !== 'minecraft:item' && e.typeId !== 'minecraft:xp_orb' && e.getComponent('minecraft:health'));
+}
+
+// ---------------------------------------------------------------- powers on a hit
+
+/** The Lava Fiend sets its target on fire. */
+function burn(monster, target, m) {
+  target.setOnFire(m.burnSeconds, true);
+}
+
+/** The Earth Titan's blow shakes the ground: everyone close by is hurt and slowed. */
+function slam(monster, target, m) {
+  const { dimension, location: at } = monster;
+  const { radius, damage, slowSeconds } = m.slam;
+  dimension.spawnParticle('minecraft:large_explosion', { x: at.x, y: at.y + 0.2, z: at.z });
+  dimension.playSound('mob.irongolem.throw', at, { pitch: 0.5, volume: 2 });
+  for (const e of victimsAround(dimension, at, radius)) {
+    // Explosion damage (not an attack), so this hit doesn't set off another slam.
+    if (e.id !== target.id) e.applyDamage(damage, { cause: 'entityExplosion', damagingEntity: monster });
+    e.addEffect('slowness', slowSeconds * 20, { amplifier: 1 });
+    e.applyKnockback(flat(sub(e.location, at), 0.4), 0.35);
+  }
+}
+
+/** The Water Elemental's blows leave you soaked: slow, weak and no longer burning. */
+function drench(monster, target, m) {
+  target.addEffect('slowness', m.drench.slowSeconds * 20, { amplifier: 1 });
+  target.addEffect('weakness', m.drench.weaknessSeconds * 20, { amplifier: 0 });
+  target.extinguishFire(true);
+  const at = target.location;
+  for (let k = 0; k < 6; k++) target.dimension.spawnParticle('minecraft:water_wake_particle', { x: at.x + Math.random() - 0.5, y: at.y + 1 + Math.random(), z: at.z + Math.random() - 0.5 });
+}
+
+/** The Air Elemental's blows hurl you high into the air. */
+function gust(monster, target, m) {
+  target.applyKnockback(flat(sub(target.location, monster.location), m.gust.horizontal), m.gust.vertical);
+  monster.dimension.playSound('mob.breeze.whirl', target.location, { pitch: 0.7, volume: 1.5 });
+}
+
+const ON_HIT = { burn, slam, drench, gust };
+
+/** Struck, the Demon Imp may blink away and reappear behind whoever hit it. */
+function blink(imp, attacker) {
+  if (Math.random() > 0.35) return;
+  const look = attacker.getViewDirection();
+  const back = flat(look, 2.5);
+  const to = { x: attacker.location.x - back.x, y: attacker.location.y, z: attacker.location.z - back.z };
+  const from = imp.location;
+  if (imp.tryTeleport(to, { checkForBlocks: true, facingLocation: attacker.location })) {
+    for (const at of [from, to]) {
+      imp.dimension.playSound('mob.endermen.portal', at, { pitch: 0.8 });
+      for (let k = 0; k < 8; k++) imp.dimension.spawnParticle(PARTICLES.portal, { x: at.x + Math.random() - 0.5, y: at.y + Math.random() * 3.5, z: at.z + Math.random() - 0.5 });
+    }
+  }
+}
+
+world.afterEvents.entityHurt.subscribe((event) => {
+  const { hurtEntity, damageSource } = event;
+  const attacker = damageSource.damagingEntity;
+  safely(() => {
+    // A monster's melee hit landed.
+    const m = attacker && MONSTERS[attacker.typeId];
+    if (m && damageSource.cause === 'entityAttack' && !damageSource.damagingProjectile && hurtEntity.isValid) {
+      ON_HIT[m.power]?.(attacker, hurtEntity, m);
+    }
+    // A monster was hurt.
+    const victim = MONSTERS[hurtEntity.typeId];
+    if (victim?.power === 'teleport' && attacker?.isValid && hurtEntity.isValid) blink(hurtEntity, attacker);
+  });
+});
+
+// ---------------------------------------------------------------- once a second
+
+const lastRoar = new Map();
+
+/** The Demon Brute rears up and roars, hurting and throwing back everyone around it. */
+function roar(brute, m, now) {
+  const { radius, damage, strength, cooldown } = m.roar;
+  if (now - (lastRoar.get(brute.id) ?? -Infinity) < cooldown * 20) return;
+  const { dimension, location: at } = brute;
+  const players = dimension.getPlayers({ location: at, maxDistance: radius, excludeGameModes: NOT_PLAYING });
+  if (!players.length) return;
+  lastRoar.set(brute.id, now);
+  brute.playAnimation('animation.monsters.demon_brute.roar');
+  dimension.playSound('mob.ravager.roar', at, { pitch: 0.6, volume: 3 });
+  for (let k = 0; k < 3; k++) dimension.spawnParticle('minecraft:knockback_roar_particle', { x: at.x, y: at.y + 1 + k, z: at.z });
+  for (const p of players) p.onScreenDisplay.setActionBar({ translate: `${NS}.roar` });
+  // Wait for the roar animation to rear up before the blast.
+  system.runTimeout(() => safely(() => {
+    if (!brute.isValid) return;
+    for (const e of victimsAround(dimension, brute.location, radius)) {
+      e.applyDamage(damage, { cause: 'entityExplosion', damagingEntity: brute });
+      e.applyKnockback(flat(sub(e.location, brute.location), strength), m.roar.lift);
+    }
+  }), 6);
+}
+
+function ambience(monster, m) {
+  const type = PARTICLES[m.particle];
+  if (!type) return;
+  const { dimension, location: at } = monster;
+  for (let k = 0; k < 2; k++) {
+    dimension.spawnParticle(type, { x: at.x + (Math.random() - 0.5) * 1.2, y: at.y + 0.5 + Math.random() * 3.2, z: at.z + (Math.random() - 0.5) * 1.2 });
+  }
+}
+
+system.runInterval(() => {
+  const now = system.currentTick;
+  for (const name of DIMENSIONS) {
+    let monsters;
+    try {
+      monsters = world.getDimension(name).getEntities({ families: [NS] });
+    } catch {
+      continue;
+    }
+    for (const monster of monsters) {
+      const m = MONSTERS[monster.typeId];
+      if (!m) continue;
+      safely(() => ambience(monster, m));
+      if (m.power === 'roar') safely(() => roar(monster, m, now));
+    }
+  }
+  for (const id of lastRoar.keys()) if (now - lastRoar.get(id) > 20 * 60) lastRoar.delete(id);
+}, 20);
+
+// ---------------------------------------------------------------- self test
+
+/**
+ * Used by tools/bds-test.sh: `scriptevent monsters:selftest` checks that one of
+ * every monster exists, that the custom items exist, that the Rock Golem's
+ * stone takes half damage and that the fire-immune monsters don't burn.
+ */
+function selfTest() {
+  const problems = [];
+  const dim = world.getDimension('overworld');
+  const found = {};
+  for (const type of Object.keys(MONSTERS)) {
+    const list = dim.getEntities({ type });
+    found[type] = list.length;
+    if (!list.length) problems.push(`no ${type}`);
+  }
+  const lost = (type, amount, cause) => {
+    const e = dim.getEntities({ type })[0];
+    if (!e) return null;
+    const health = e.getComponent('minecraft:health');
+    const before = health.currentValue;
+    e.applyDamage(amount, { cause });
+    return before - health.currentValue;
+  };
+  const rock = lost(`${NS}:rock_golem`, 4, 'magic');
+  if (rock !== null && rock !== 2) problems.push(`rock golem lost ${rock} health from 4 damage, expected 2`);
+  for (const type of [`${NS}:lava_fiend`, `${NS}:fire_elemental`, `${NS}:demon_brute`, `${NS}:demon_imp`]) {
+    const burnt = lost(type, 4, 'fire');
+    if (burnt !== null && burnt !== 0) problems.push(`${type} lost ${burnt} health to fire, expected 0`);
+  }
+  const titan = lost(`${NS}:earth_titan`, 4, 'magic');
+  if (titan !== null && titan !== 4) problems.push(`earth titan lost ${titan} health from 4 damage, expected 4`);
+  for (const id of ITEMS) {
+    try {
+      new ItemStack(id, 1);
+    } catch {
+      problems.push(`missing item ${id}`);
+    }
+  }
+  console.log(`[Elemental Monsters] selftest found ${Object.entries(found).map(([t, n]) => `${t.split(':')[1]}=${n}`).join(', ')}`);
+  console.log(problems.length ? `[Elemental Monsters] selftest FAIL: ${problems.join('; ')}` : '[Elemental Monsters] selftest PASS');
+}
+
+system.afterEvents.scriptEventReceive.subscribe((event) => {
+  if (event.id === `${NS}:selftest`) selfTest();
+});
+
+world.afterEvents.worldLoad.subscribe(() => console.log('[Elemental Monsters] loaded'));
