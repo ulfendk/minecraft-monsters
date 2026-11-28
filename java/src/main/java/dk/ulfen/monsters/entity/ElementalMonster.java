@@ -26,11 +26,14 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -45,9 +48,14 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.RangedAttackMob;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.hurtingprojectile.SmallFireball;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -55,7 +63,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A four block tall elemental monster or demon. Everything that differs between
+ * A four block tall elemental monster, demon or giant Overworld monster. Everything that differs between
  * them (stats, immunities, movement, power) comes from its {@link Species}, the
  * same data as the Bedrock add-on. Swimmers and flyers are subclasses that
  * change the movement only.
@@ -72,6 +80,9 @@ public class ElementalMonster extends Monster implements GeoEntity, RangedAttack
 	private int burstDelay;
 	private @Nullable LivingEntity burstTarget;
 	private int teleportCooldown;
+	private int summonCooldown;
+	private int fuse;
+	private int blastCooldown;
 
 	public ElementalMonster(EntityType<? extends ElementalMonster> type, Level level) {
 		super(type, level);
@@ -108,8 +119,8 @@ public class ElementalMonster extends Monster implements GeoEntity, RangedAttack
 	protected void registerGoals() {
 		Species s = species();
 		if (!s.traits().swims() && !s.traits().flies()) this.goalSelector.addGoal(0, new FloatGoal(this));
-		if (s.fireball() != null) {
-			Species.Fireball f = s.fireball();
+		Species.Ranged f = ranged();
+		if (f != null) {
 			this.goalSelector.addGoal(3, new RangedAttackGoal(this, 1.0, Math.round(f.interval().get(0) * 20), Math.round(f.interval().get(1) * 20), f.range()));
 		} else {
 			this.goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.25, true));
@@ -189,10 +200,15 @@ public class ElementalMonster extends Monster implements GeoEntity, RangedAttack
 		}
 	}
 
-	/** Fire Elemental: starts a burst of fireballs (fired one at a time in aiStep). */
+	/** Fireballs or arrows, if this monster shoots. */
+	private Species.@Nullable Ranged ranged() {
+		return species().fireball() != null ? species().fireball() : species().volley();
+	}
+
+	/** Fire Elemental and Skeletal Mutant: starts a burst of shots (fired one at a time in aiStep). */
 	@Override
 	public void performRangedAttack(LivingEntity target, float power) {
-		Species.Fireball f = species().fireball();
+		Species.Ranged f = ranged();
 		if (f == null) return;
 		this.burstTarget = target;
 		this.burstLeft = f.burst();
@@ -209,6 +225,88 @@ public class ElementalMonster extends Monster implements GeoEntity, RangedAttack
 		triggerAnim("action", "attack");
 	}
 
+	/** Skeletal Mutant: an arrow from its bow of bone. */
+	private void shootArrow(ServerLevel level, LivingEntity target) {
+		ItemStack bow = new ItemStack(Items.BOW);
+		AbstractArrow arrow = ProjectileUtil.getMobArrow(this, new ItemStack(Items.ARROW), 1.0F, bow);
+		arrow.setPos(getX(), getY() + getBbHeight() * 0.6, getZ());
+		double dx = target.getX() - getX(), dz = target.getZ() - getZ();
+		double dy = target.getY(0.3333) - arrow.getY();
+		arrow.shoot(dx, dy + Math.sqrt(dx * dx + dz * dz) * 0.2, dz, 2.0F, 6.0F);
+		level.addFreshEntity(arrow);
+		level.playSound(null, this, SoundEvents.SKELETON_SHOOT, SoundSource.HOSTILE, 1.5F, 0.6F);
+		triggerAnim("action", "attack");
+	}
+
+	/** Zombie King: raises its arms and calls zombies up out of the ground around it. */
+	private void tickSummon(ServerLevel level) {
+		Species.Summon s = species().summon();
+		if (s == null) return;
+		if (this.summonCooldown > 0) {
+			this.summonCooldown--;
+			return;
+		}
+		List<ServerPlayer> players = playersWithin(level, s.radius());
+		if (players.isEmpty()) return;
+		int subjects = level.getEntitiesOfClass(Zombie.class, getBoundingBox().inflate(s.radius() * 2)).size();
+		int n = Math.min(s.count(), s.max() - subjects);
+		if (n <= 0) return;
+		this.summonCooldown = s.cooldown() * 20;
+		summonSubjects(level, n, players.get(0));
+		for (ServerPlayer p : players) p.sendOverlayMessage(Component.translatable(ElementalMonsters.MOD_ID + ".summon"));
+	}
+
+	/** Calls up `n` zombies in a ring around the king, all after `target`. Returns how many came. */
+	public int summonSubjects(ServerLevel level, int n, @Nullable LivingEntity target) {
+		triggerAnim("action", "summon");
+		level.playSound(null, this, SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.HOSTILE, 2.0F, 0.5F);
+		int came = 0;
+		for (int k = 0; k < n; k++) {
+			double angle = k * Math.PI * 2 / n + this.random.nextDouble();
+			BlockPos pos = BlockPos.containing(getX() + Math.cos(angle) * 2.5, getY(), getZ() + Math.sin(angle) * 2.5);
+			Zombie z = EntityTypes.ZOMBIE.spawn(level, pos, EntitySpawnReason.MOB_SUMMONED);
+			if (z == null) continue;
+			came++;
+			if (target != null) z.setTarget(target);
+			level.sendParticles(ParticleTypes.LARGE_SMOKE, z.getX(), z.getY() + 0.5, z.getZ(), 10, 0.3, 0.5, 0.3, 0.02);
+		}
+		return came;
+	}
+
+	/** Mutant Creeper: hisses and swells when a player comes close, then blows without dying. */
+	private void tickBlast(ServerLevel level) {
+		Species.Blast b = species().blast();
+		if (b == null) return;
+		if (this.fuse > 0) {
+			if (--this.fuse == 0) {
+				level.explode(this, getX(), getY() + 1, getZ(), b.power(), Level.ExplosionInteraction.NONE);
+				this.blastCooldown = b.cooldown() * 20;
+			}
+			return;
+		}
+		if (this.blastCooldown > 0) {
+			this.blastCooldown--;
+			return;
+		}
+		LivingEntity target = getTarget();
+		boolean close = target != null && target.isAlive() && distanceTo(target) <= b.trigger();
+		if (close || !playersWithin(level, b.trigger()).isEmpty()) startFuse();
+	}
+
+	/** Starts the Mutant Creeper's fuse. */
+	public void startFuse() {
+		Species.Blast b = species().blast();
+		if (b == null || this.fuse > 0) return;
+		this.fuse = b.fuseTicks();
+		triggerAnim("action", "swell");
+		this.playSound(SoundEvents.CREEPER_PRIMED, 2.0F, 0.5F);
+	}
+
+	private List<ServerPlayer> playersWithin(ServerLevel level, double radius) {
+		return level.players().stream()
+			.filter(p -> !p.isCreative() && !p.isSpectator() && p.distanceTo(this) <= radius).toList();
+	}
+
 	/** Demon Brute: rears up and roars at players close by, then the blast throws everyone back. */
 	private void tickRoar(ServerLevel level) {
 		Species.Roar r = species().roar();
@@ -223,8 +321,7 @@ public class ElementalMonster extends Monster implements GeoEntity, RangedAttack
 			}
 		}
 		if (this.roarCooldown > 0 || this.roarBlast > 0) return;
-		List<ServerPlayer> players = level.players().stream()
-			.filter(p -> !p.isCreative() && !p.isSpectator() && p.distanceTo(this) <= r.radius()).toList();
+		List<ServerPlayer> players = playersWithin(level, r.radius());
 		if (players.isEmpty()) return;
 		this.roarCooldown = r.cooldown() * 20;
 		this.roarBlast = ROAR_WINDUP;
@@ -270,11 +367,16 @@ public class ElementalMonster extends Monster implements GeoEntity, RangedAttack
 		super.aiStep();
 		if (this.level() instanceof ServerLevel level) {
 			if (this.burstLeft > 0 && --this.burstDelay <= 0) {
-				if (this.burstTarget != null && this.burstTarget.isAlive()) shootFireball(level, this.burstTarget);
+				if (this.burstTarget != null && this.burstTarget.isAlive()) {
+					if (species().fireball() != null) shootFireball(level, this.burstTarget);
+					else shootArrow(level, this.burstTarget);
+				}
 				this.burstLeft--;
 				this.burstDelay = 6;
 			}
 			tickRoar(level);
+			tickSummon(level);
+			tickBlast(level);
 			tickTeleport();
 		} else {
 			ambientParticles();
@@ -301,6 +403,8 @@ public class ElementalMonster extends Monster implements GeoEntity, RangedAttack
 
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+		// Mutant Creeper: explosions (its own included) can't hurt it.
+		if (species().traits().blastProof() && source.is(DamageTypeTags.IS_EXPLOSION)) return false;
 		// Rock Golem: stone takes half of everything.
 		boolean hurt = super.hurtServer(level, source, damage * species().armor());
 		if (hurt && species().teleport() != null && source.getEntity() instanceof LivingEntity attacker && this.random.nextFloat() < 0.35F) {
@@ -380,7 +484,9 @@ public class ElementalMonster extends Monster implements GeoEntity, RangedAttack
 		}));
 		AnimationController<ElementalMonster> action = new AnimationController<>("action", 2, state -> PlayState.STOP);
 		action.triggerableAnim("attack", RawAnimation.begin().thenPlay(animation("attack")));
-		if (species().hasAnimation("roar")) action.triggerableAnim("roar", RawAnimation.begin().thenPlay(animation("roar")));
+		for (String extra : List.of("roar", "summon", "swell")) {
+			if (species().hasAnimation(extra)) action.triggerableAnim(extra, RawAnimation.begin().thenPlay(animation(extra)));
+		}
 		controllers.add(action);
 	}
 

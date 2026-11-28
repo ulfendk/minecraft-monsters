@@ -130,6 +130,48 @@ function roar(brute, m, now) {
   }), 6);
 }
 
+const lastSummon = new Map();
+
+/** The Zombie King raises its arms and calls zombies up out of the ground around it. */
+function summon(king, m, now) {
+  const { radius, count, max, cooldown } = m.summon;
+  if (now - (lastSummon.get(king.id) ?? -Infinity) < cooldown * 20) return;
+  const { dimension, location: at } = king;
+  if (!dimension.getPlayers({ location: at, maxDistance: radius, excludeGameModes: NOT_PLAYING }).length) return;
+  const subjects = dimension.getEntities({ type: 'minecraft:zombie', location: at, maxDistance: radius * 2 }).length;
+  const n = Math.min(count, max - subjects);
+  if (n <= 0) return;
+  lastSummon.set(king.id, now);
+  king.playAnimation('animation.monsters.zombie_king.summon');
+  dimension.playSound('mob.evocation_illager.prepare_summon', at, { pitch: 0.5, volume: 2 });
+  for (let k = 0; k < n; k++) {
+    const angle = (k / n) * Math.PI * 2 + Math.random();
+    const to = { x: at.x + Math.cos(angle) * 2.5, y: at.y, z: at.z + Math.sin(angle) * 2.5 };
+    safely(() => {
+      dimension.spawnEntity('minecraft:zombie', to);
+      for (let p = 0; p < 6; p++) dimension.spawnParticle('minecraft:basic_smoke_particle', { x: to.x + Math.random() - 0.5, y: to.y + Math.random(), z: to.z + Math.random() - 0.5 });
+    });
+  }
+}
+
+const blastReady = new Map();
+
+/** The Mutant Creeper hisses, swells up and explodes – and lives to do it again. */
+function blast(creeper, m, now) {
+  const { trigger, fuseTicks, power, cooldown } = m.blast;
+  if (now < (blastReady.get(creeper.id) ?? 0)) return;
+  const { dimension, location: at } = creeper;
+  if (!dimension.getPlayers({ location: at, maxDistance: trigger, excludeGameModes: NOT_PLAYING }).length) return;
+  blastReady.set(creeper.id, now + fuseTicks + cooldown * 20);
+  creeper.playAnimation('animation.monsters.mutant_creeper.swell');
+  dimension.playSound('random.fuse', at, { pitch: 0.5, volume: 2 });
+  system.runTimeout(() => safely(() => {
+    if (!creeper.isValid) return;
+    const { x, y, z } = creeper.location;
+    creeper.dimension.createExplosion({ x, y: y + 1, z }, power, { breaksBlocks: false, causesFire: false, source: creeper });
+  }), fuseTicks);
+}
+
 function ambience(monster, m) {
   const type = PARTICLES[m.particle];
   if (!type) return;
@@ -153,17 +195,34 @@ system.runInterval(() => {
       if (!m) continue;
       safely(() => ambience(monster, m));
       if (m.power === 'roar') safely(() => roar(monster, m, now));
+      if (m.power === 'summon') safely(() => summon(monster, m, now));
     }
   }
-  for (const id of lastRoar.keys()) if (now - lastRoar.get(id) > 20 * 60) lastRoar.delete(id);
+  for (const map of [lastRoar, lastSummon]) for (const id of map.keys()) if (now - map.get(id) > 20 * 60) map.delete(id);
+  for (const id of blastReady.keys()) if (now - blastReady.get(id) > 20 * 60) blastReady.delete(id);
 }, 20);
+
+// Mutant Creepers check for someone to blow up four times a second.
+system.runInterval(() => {
+  const now = system.currentTick;
+  for (const name of DIMENSIONS) {
+    let creepers;
+    try {
+      creepers = world.getDimension(name).getEntities({ type: `${NS}:mutant_creeper` });
+    } catch {
+      continue;
+    }
+    for (const creeper of creepers) safely(() => blast(creeper, MONSTERS[creeper.typeId], now));
+  }
+}, 5);
 
 // ---------------------------------------------------------------- self test
 
 /**
  * Used by tools/bds-test.sh: `scriptevent monsters:selftest` checks that one of
  * every monster exists, that the custom items exist, that the Rock Golem's
- * stone takes half damage and that the fire-immune monsters don't burn.
+ * stone takes half damage, that the fire-immune monsters don't burn and that
+ * explosions don't hurt the Mutant Creeper.
  */
 function selfTest() {
   const problems = [];
@@ -188,6 +247,8 @@ function selfTest() {
     const burnt = lost(type, 4, 'fire');
     if (burnt !== null && burnt !== 0) problems.push(`${type} lost ${burnt} health to fire, expected 0`);
   }
+  const creeper = lost(`${NS}:mutant_creeper`, 4, 'entityExplosion');
+  if (creeper !== null && creeper !== 0) problems.push(`mutant creeper lost ${creeper} health to an explosion, expected 0`);
   const titan = lost(`${NS}:earth_titan`, 4, 'magic');
   if (titan !== null && titan !== 4) problems.push(`earth titan lost ${titan} health from 4 damage, expected 4`);
   for (const id of ITEMS) {

@@ -107,7 +107,7 @@ export function biped(o = {}) {
 /**
  * The animation set for a monster built with giant(): the biped walk, run, idle
  * and attack, plus wing flaps, a swaying trail for floating bodies, and the
- * extra actions a monster asks for (slam, roar, cast). Channels for bones the
+ * extra actions a monster asks for (slam, roar, cast, summon, swell). Channels for bones the
  * model does not have are dropped, so the same file works in GeckoLib too.
  */
 export function monsterAnims(model, o = {}) {
@@ -166,6 +166,31 @@ export function monsterAnims(model, o = {}) {
       arm_r: { rotation: { '0.0': [0, 0, 0], '0.2': [-60, 0, 0], '0.35': [-95, 0, 0], '0.6': [0, 0, 0] } },
       arm_l: { rotation: { '0.0': [0, 0, 0], '0.2': [-30, 0, -20], '0.6': [0, 0, 0] } },
       chest: { rotation: { '0.0': [0, 0, 0], '0.35': [10, 0, 0], '0.6': [0, 0, 0] } },
+    }));
+  }
+
+  // Raise both arms to the sky and throw the head back: rise, my subjects!
+  if (o.summon) {
+    out.summon = once(1.6, bones({
+      arm_l: { rotation: { '0.0': [0, 0, 0], '0.4': [-90, 0, -25], '1.2': [-90, 0, -25], '1.6': [0, 0, 0] } },
+      arm_r: { rotation: { '0.0': [0, 0, 0], '0.4': [-90, 0, 25], '1.2': [-90, 0, 25], '1.6': [0, 0, 0] } },
+      chest: { rotation: { '0.0': [0, 0, 0], '0.4': [-20, 0, 0], '1.2': [-20, 0, 0], '1.6': [0, 0, 0] } },
+      head: { rotation: { '0.0': [0, 0, 0], '0.4': [-30, 0, 0], '1.2': [-30, 0, 0], '1.6': [0, 0, 0] } },
+    }));
+  }
+  // Hiss and swell up, faster and faster, before the blast.
+  if (o.swell) {
+    const pulse = {};
+    for (let k = 0; k <= 12; k++) {
+      const t = (k / 12) * 1.5;
+      const grow = 1 + 0.18 * (k / 12) + (k % 2 ? 0.04 : 0);
+      pulse[t.toFixed(2)] = [grow, grow, grow];
+    }
+    out.swell = once(1.5, bones({
+      chest: { scale: pulse },
+      head: { scale: pulse },
+      arm_l: { rotation: { '0.0': [0, 0, 0], '1.2': [-20, 0, -40], '1.5': [-20, 0, -40] } },
+      arm_r: { rotation: { '0.0': [0, 0, 0], '1.2': [-20, 0, 40], '1.5': [-20, 0, 40] } },
     }));
   }
 

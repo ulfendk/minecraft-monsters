@@ -1,13 +1,13 @@
 # Elemental Monsters
 
-A Minecraft **Bedrock Edition** add-on and **Java Edition** (Fabric) mod. Rock, lava, earth, water, air and fire have woken up, and they are four blocks tall. Two demons have followed them out of the Nether. Each monster has its own power, and each leaves a trophy behind when it falls.
+A Minecraft **Bedrock Edition** add-on and **Java Edition** (Fabric) mod. Rock, lava, earth, water, air and fire have woken up, and they are four blocks tall. Two demons have followed them out of the Nether, and the Overworld's own monsters have grown to match: a Zombie King, a Skeletal Mutant and a Mutant Creeper. Each monster has its own power, and each leaves a trophy behind when it falls.
 
 **Download and info: https://ulfendk.github.io/minecraft-monsters/** (på dansk: https://ulfendk.github.io/minecraft-monsters/da/)
 
-![All eight monsters](https://ulfendk.github.io/minecraft-monsters/img/lineup.png)
+![All eleven monsters](https://ulfendk.github.io/minecraft-monsters/img/lineup.png)
 
 ## Features
-All eight are as big as a [werewolf](https://github.com/ulfendk/minecraft-werewolfs) in beast form, about 1.3 × 3.9 blocks. They hunt players and villagers, iron golems fight them, and none of them spawn on Peaceful.
+All eleven are as big as a [werewolf](https://github.com/ulfendk/minecraft-werewolfs) in beast form, about 1.3 × 3.9 blocks. They hunt players and villagers, iron golems fight them, and none of them spawn on Peaceful.
 
 | Monster | Where | Power | Drops |
 | --- | --- | --- | --- |
@@ -19,6 +19,9 @@ All eight are as big as a [werewolf](https://github.com/ulfendk/minecraft-werewo
 | Fire Elemental | Deserts and badlands at night, Nether Wastes | Bursts of fireballs; fire immune, hurt by water and rain | Living Ember |
 | Demon Brute | Crimson Forests, Soul Sand Valleys | Fire immune; roars, hurting and throwing back everyone close by | Demon Horn |
 | Demon Imp | The Nether, rarely the Overworld at night | Fast, fire immune, teleports, may blink behind whoever hits it | Imp Tail |
+| Zombie King | The Overworld at night | Undead; calls zombies up out of the ground to fight for it | King's Crown |
+| Skeletal Mutant | The Overworld at night, caves, Soul Sand Valleys | Undead, four arms; volleys of arrows; burns in the sun | Mutant Bone |
+| Mutant Creeper | The Overworld at night | Swells up and explodes without dying (no block damage); explosions can't hurt it | Blast Core |
 
 English and Danish texts.
 
@@ -53,12 +56,12 @@ cd java                       # Java edition (needs JDK 25; run `npm run build` 
 ./gradlew runClient           # play it
 ```
 
-Each monster is one spec: stats, traits (fire immune, lava, swims, flies, hurt by water, no fall damage), a power, spawn rules, a body built with `src/lib/giant.mjs`, texture recipes and animations. On Bedrock, armour, fireballs and teleporting are entity components, and the other powers (burning, slams, soaking, gusts, roars, blinking) are in the Script API code in `src/packs/behavior_pack/scripts/main.js`, which reads the numbers from the generated `scripts/data.js`. On Java, one `ElementalMonster` class (with flying and swimming subclasses) reads the same numbers from `data/monsters/species.json`. `tools/java.mjs` writes the shared models, animations, textures, lang files, loot tables and species data to `java/src/generated/resources`.
+Each monster is one spec: stats, traits (fire immune, lava, swims, flies, hurt by water, no fall damage, undead, burns in the sun, blast-proof), a power, spawn rules, a body built with `src/lib/giant.mjs`, texture recipes and animations. On Bedrock, armour, fireballs, arrows and teleporting are entity components, and the other powers (burning, slams, soaking, gusts, roars, blinking, summoning, blasts) are in the Script API code in `src/packs/behavior_pack/scripts/main.js`, which reads the numbers from the generated `scripts/data.js`. On Java, one `ElementalMonster` class (with flying and swimming subclasses) reads the same numbers from `data/monsters/species.json`. `tools/java.mjs` writes the shared models, animations, textures, lang files, loot tables and species data to `java/src/generated/resources`.
 
 | Path | What it is |
 | --- | --- |
-| `src/monsters/` | The eight monsters: stats, power, spawning, model, texture recipe and animations |
-| `src/items.mjs` | The eight trophies the monsters drop |
+| `src/monsters/` | The eleven monsters: stats, power, spawning, model, texture recipe and animations |
+| `src/items.mjs` | The eleven trophies the monsters drop |
 | `src/i18n.mjs` | English and Danish texts for the game and the website |
 | `src/lib/` | Generators: the giant body plan, model + UV packing, procedural and elemental textures, animations, entity JSON |
 | `src/packs/` | Hand-written pack files, including the Script API code in `behavior_pack/scripts/` |

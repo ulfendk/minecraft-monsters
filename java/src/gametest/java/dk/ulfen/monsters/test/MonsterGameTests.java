@@ -7,6 +7,7 @@ import dk.ulfen.monsters.species.SpeciesRegistry;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
@@ -131,6 +132,52 @@ public class MonsterGameTests {
 		BlockPos to = helper.absolutePos(new BlockPos(5, 1, 5));
 		if (!imp.blinkTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5)) helper.fail("The imp could not teleport");
 		helper.succeed();
+	}
+
+	/** The Zombie King calls up zombies, and won't flood the world with them. */
+	@GameTest(maxTicks = 100)
+	public void zombieKingSummons(GameTestHelper helper) {
+		ElementalMonster king = spawn(helper, "zombie_king", 4, 4);
+		Mob v = villager(helper, 1, 1);
+		int came = king.summonSubjects(helper.getLevel(), 3, v);
+		if (came != 3) helper.fail("The Zombie King called up " + came + " zombies, expected 3");
+		helper.assertEntityPresent(EntityTypes.ZOMBIE);
+		helper.succeed();
+	}
+
+	/** The Zombie King and the Skeletal Mutant are undead; only the mutant burns in the sun. */
+	@GameTest(maxTicks = 100)
+	public void undead(GameTestHelper helper) {
+		for (String id : new String[] {"zombie_king", "skeletal_mutant"}) {
+			if (!MonsterRegistry.type(id).builtInRegistryHolder().is(EntityTypeTags.UNDEAD)) helper.fail(id + " is not undead");
+		}
+		if (!MonsterRegistry.type("skeletal_mutant").builtInRegistryHolder().is(EntityTypeTags.BURN_IN_DAYLIGHT)) helper.fail("The Skeletal Mutant doesn't burn in the sun");
+		if (MonsterRegistry.type("zombie_king").builtInRegistryHolder().is(EntityTypeTags.BURN_IN_DAYLIGHT)) helper.fail("The Zombie King burns in the sun");
+		if (MonsterRegistry.type("rock_golem").builtInRegistryHolder().is(EntityTypeTags.UNDEAD)) helper.fail("The Rock Golem is undead");
+		helper.succeed();
+	}
+
+	/** The Skeletal Mutant looses arrows. */
+	@GameTest(maxTicks = 100)
+	public void skeletalMutantShoots(GameTestHelper helper) {
+		ElementalMonster mutant = spawn(helper, "skeletal_mutant", 1, 1);
+		Mob v = villager(helper, 6, 6);
+		mutant.performRangedAttack(v, 1.0F);
+		helper.succeedWhen(() -> helper.assertEntityPresent(EntityTypes.ARROW));
+	}
+
+	/** The Mutant Creeper's blast hurts what is close and leaves the creeper unharmed. */
+	@GameTest(maxTicks = 100)
+	public void mutantCreeperBlasts(GameTestHelper helper) {
+		ElementalMonster creeper = spawn(helper, "mutant_creeper", 3, 3);
+		Mob v = villager(helper, 5, 3);
+		float creeperBefore = creeper.getHealth(), before = v.getHealth();
+		creeper.startFuse();
+		helper.runAfterDelay(40, () -> {
+			if (v.isAlive() && v.getHealth() >= before) helper.fail("The villager was not hurt by the blast");
+			if (!creeper.isAlive() || creeper.getHealth() < creeperBefore) helper.fail("The Mutant Creeper was hurt by its own blast");
+			helper.succeed();
+		});
 	}
 
 	/** They hunt villagers (and players, through the same kind of goal). */

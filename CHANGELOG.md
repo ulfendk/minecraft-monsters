@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0] - 2026-11-28
+- Three new monsters, as big as the others:
+  - **Zombie King** (the Overworld at night): undead, in a robe, cape and golden crown that keeps the sun off. When it sees a player it raises its arms and calls up to three zombies out of the ground (never more than six around it).
+  - **Skeletal Mutant** (the Overworld at night, caves, Soul Sand Valleys): an undead skeleton with four arms and a bow of bone. It shoots volleys of three arrows and burns in the sun.
+  - **Mutant Creeper** (the Overworld at night): gets close, hisses, swells up and explodes without dying, then does it again a few seconds later. Its blasts don't break blocks, and explosions can't hurt it.
+- New trophies: King's Crown, Mutant Bone and Blast Core.
+- Smite, and potions of Healing and Harming, work on the undead monsters as on vanilla zombies and skeletons.
+
 ## [0.1.0] - 2026-11-28
 - Eight hostile monsters, each about four blocks tall (as big as a werewolf in beast form), with its own model, animations and power:
   - **Rock Golem** (mountains at night, dark caves): takes half damage, can't be knocked back, no fall damage.

@@ -5,16 +5,18 @@ export const LOCALES = ['en_US', 'da_DK'];
 
 const GAME = {
   en_US: {
-    description: 'Four block tall rock, lava, earth, water, air and fire monsters, and two demons.',
+    description: 'Four block tall rock, lava, earth, water, air and fire monsters, two demons, a Zombie King, a Skeletal Mutant and a Mutant Creeper.',
     egg: (name) => `${name} Spawn Egg`,
     itemGroup: 'Elemental Monsters',
     roar: 'The Demon Brute roars!',
+    summon: 'The Zombie King calls up his subjects!',
   },
   da_DK: {
-    description: 'Fire blokke høje sten-, lava-, jord-, vand-, luft- og ildmonstre og to dæmoner.',
+    description: 'Fire blokke høje sten-, lava-, jord-, vand-, luft- og ildmonstre, to dæmoner, en zombiekonge, en skeletmutant og en mutantcreeper.',
     egg: (name) => `${name}-spawnæg`,
     itemGroup: 'Elementmonstre',
     roar: 'Dæmonkæmpen brøler!',
+    summon: 'Zombiekongen kalder sine undersåtter frem!',
   },
 };
 
@@ -24,20 +26,24 @@ export const NAMES = {
     monsters: {
       rock_golem: 'Rock Golem', lava_fiend: 'Lava Fiend', earth_titan: 'Earth Titan', water_elemental: 'Water Elemental',
       air_elemental: 'Air Elemental', fire_elemental: 'Fire Elemental', demon_brute: 'Demon Brute', demon_imp: 'Demon Imp',
+      zombie_king: 'Zombie King', skeletal_mutant: 'Skeletal Mutant', mutant_creeper: 'Mutant Creeper',
     },
     items: {
       stone_heart: 'Stone Heart', magma_core: 'Magma Core', earth_clod: 'Earth Clod', tide_pearl: 'Tide Pearl',
       storm_feather: 'Storm Feather', living_ember: 'Living Ember', demon_horn: 'Demon Horn', imp_tail: 'Imp Tail',
+      kings_crown: 'King’s Crown', mutant_bone: 'Mutant Bone', blast_core: 'Blast Core',
     },
   },
   da_DK: {
     monsters: {
       rock_golem: 'Stengolem', lava_fiend: 'Lavauhyre', earth_titan: 'Jordtitan', water_elemental: 'Vandelementar',
       air_elemental: 'Luftelementar', fire_elemental: 'Ildelementar', demon_brute: 'Dæmonkæmpe', demon_imp: 'Plageånd',
+      zombie_king: 'Zombiekonge', skeletal_mutant: 'Skeletmutant', mutant_creeper: 'Mutantcreeper',
     },
     items: {
       stone_heart: 'Stenhjerte', magma_core: 'Magmakerne', earth_clod: 'Jordklump', tide_pearl: 'Tidevandsperle',
       storm_feather: 'Stormfjer', living_ember: 'Levende glød', demon_horn: 'Dæmonhorn', imp_tail: 'Plageåndshale',
+      kings_crown: 'Kongekrone', mutant_bone: 'Mutantknogle', blast_core: 'Sprængkerne',
     },
   },
 };
@@ -54,6 +60,7 @@ export function langEntries(locale, { monsters, items, version }) {
     ]),
     ...items.map((i) => [`item.${NS}:${i.id}.name`, n.items[i.id]]),
     [`${NS}.roar`, g.roar],
+    [`${NS}.summon`, g.summon],
     [`itemGroup.${NS}`, g.itemGroup],
   ];
 }
@@ -69,8 +76,8 @@ const en = {
   allMods: 'All our mods',
   name: 'Elemental Monsters',
   title: 'Elemental Monsters – Minecraft add-on and mod',
-  description: 'Elemental Monsters for Minecraft Bedrock and Java Edition: four block tall rock, lava, earth, water, air and fire monsters and two demons, each with its own power. Free download.',
-  tagline: 'Rock, lava, earth, water, air and fire have woken up – and they are four blocks tall. Two demons have followed them out of the Nether. Each one has its own power, and each leaves something behind when it falls.',
+  description: 'Elemental Monsters for Minecraft Bedrock and Java Edition: four block tall rock, lava, earth, water, air and fire monsters, two demons, a Zombie King, a Skeletal Mutant and a Mutant Creeper, each with its own power. Free download.',
+  tagline: 'Rock, lava, earth, water, air and fire have woken up – and they are four blocks tall. Two demons have followed them out of the Nether, and the Overworld’s own monsters have grown to match: a Zombie King, a Skeletal Mutant and a Mutant Creeper. Each one has its own power, and each leaves something behind when it falls.',
   download: 'iPad, phone, console & Windows: Bedrock',
   downloadJava: 'Mac & PC: Java Edition',
   which: '<b>Which one do I need?</b> Playing on an <b>iPad</b>, iPhone, Android, Xbox, PlayStation, Switch or Minecraft for Windows? That is <b>Bedrock Edition</b> – take the first download. Playing on a computer with the Minecraft <b>Java Edition</b> launcher (Mac, Windows or Linux)? Take the Java download. Not sure? If you bought Minecraft in the App Store or Google Play, it is Bedrock.',
@@ -102,7 +109,7 @@ const en = {
   released: 'released',
   install: 'Install',
   monstersTitle: 'The monsters',
-  monstersLede: 'All eight are as big as a werewolf on its hind legs: about four blocks tall. They hunt players and villagers, and iron golems fight them.',
+  monstersLede: 'All eleven are as big as a werewolf on its hind legs: about four blocks tall. They hunt players and villagers, and iron golems fight them.',
   whereLabel: 'Where',
   powerLabel: 'Power',
   dropLabel: 'Drops',
@@ -115,6 +122,9 @@ const en = {
     fire_elemental: ['Deserts and badlands at night, and the Nether Wastes.', 'Throws bursts of fireballs from a distance. It can’t be burned – but water and rain hurt it.'],
     demon_brute: ['Crimson Forests and Soul Sand Valleys.', 'Can’t be burned. Every few seconds it roars, hurting and throwing back everyone close by.'],
     demon_imp: ['All over the Nether, and rarely the Overworld at night.', 'Quick and can’t be burned. It blinks from place to place, and when you hit it, it may vanish and appear behind you.'],
+    zombie_king: ['Anywhere in the Overworld at night.', 'Undead. When it sees you, it raises its arms and calls zombies up out of the ground to fight for it. Its crown keeps the sun off.'],
+    skeletal_mutant: ['The Overworld at night, caves, and Soul Sand Valleys.', 'Undead, with four arms and a bow of bone: it looses volleys of three arrows. Burns in the sun.'],
+    mutant_creeper: ['Anywhere in the Overworld at night.', 'Get close and it hisses, swells up and explodes – without dying. Explosions can’t hurt it, and it does it again a few seconds later. It doesn’t break blocks.'],
   },
   featuresTitle: 'How to survive them',
   features: [
@@ -123,6 +133,8 @@ const en = {
     ['Water and fire', 'Water Elementals are much weaker on land. Fire Elementals hate water: fight one in the rain or splash it into a river.'],
     ['Air Elemental', 'Feather Falling boots, or a water bucket ready to catch your fall.'],
     ['Demons', 'Bring a shield and back off when the Brute rears up to roar. Imps teleport: fight with your back to a wall.'],
+    ['Undead', 'Smite works on the Zombie King and the Skeletal Mutant. Kill the king fast before his subjects pile up, and lure the mutant out into the sun – or hide behind a shield from its arrows.'],
+    ['Mutant Creeper', 'When it hisses, run! Fight it with a bow, and step back each time it starts to swell.'],
     ['Peaceful', 'On Peaceful difficulty the monsters never spawn and never hunt players.'],
   ],
   itemsTitle: 'What they leave behind',
@@ -135,8 +147,8 @@ const da = {
   allMods: 'Alle vores mods',
   name: 'Elementmonstre',
   title: 'Elementmonstre – tilføjelse og mod til Minecraft',
-  description: 'Elementmonstre til Minecraft Bedrock og Java Edition: fire blokke høje sten-, lava-, jord-, vand-, luft- og ildmonstre og to dæmoner, hver med sin egen kraft. Gratis download.',
-  tagline: 'Sten, lava, jord, vand, luft og ild er vågnet – og de er fire blokke høje. To dæmoner er fulgt efter dem ud af Nether. Hver af dem har sin egen kraft, og hver efterlader noget, når den falder.',
+  description: 'Elementmonstre til Minecraft Bedrock og Java Edition: fire blokke høje sten-, lava-, jord-, vand-, luft- og ildmonstre, to dæmoner, en zombiekonge, en skeletmutant og en mutantcreeper, hver med sin egen kraft. Gratis download.',
+  tagline: 'Sten, lava, jord, vand, luft og ild er vågnet – og de er fire blokke høje. To dæmoner er fulgt efter dem ud af Nether, og Oververdenens egne monstre er vokset med: en zombiekonge, en skeletmutant og en mutantcreeper. Hver af dem har sin egen kraft, og hver efterlader noget, når den falder.',
   download: 'iPad, telefon, konsol & Windows: Bedrock',
   downloadJava: 'Mac & pc: Java Edition',
   which: '<b>Hvilken skal jeg bruge?</b> Spiller du på <b>iPad</b>, iPhone, Android, Xbox, PlayStation, Switch eller Minecraft til Windows? Så er det <b>Bedrock Edition</b> – tag den første download. Spiller du på en computer med Minecraft <b>Java Edition</b>-launcheren (Mac, Windows eller Linux)? Så tag Java-downloaden. I tvivl? Hvis Minecraft er købt i App Store eller Google Play, er det Bedrock.',
@@ -168,7 +180,7 @@ const da = {
   released: 'udgivet',
   install: 'Installér',
   monstersTitle: 'Monstrene',
-  monstersLede: 'Alle otte er lige så store som en varulv på bagbenene: omkring fire blokke høje. De jager spillere og landsbyboere, og jerngolemmer kæmper mod dem.',
+  monstersLede: 'Alle elleve er lige så store som en varulv på bagbenene: omkring fire blokke høje. De jager spillere og landsbyboere, og jerngolemmer kæmper mod dem.',
   whereLabel: 'Hvor',
   powerLabel: 'Kraft',
   dropLabel: 'Efterlader',
@@ -181,6 +193,9 @@ const da = {
     fire_elemental: ['Ørkener og badlands om natten og Nether-ødemarker.', 'Kaster salver af ildkugler på afstand. Den kan ikke brænde – men vand og regn gør ondt på den.'],
     demon_brute: ['Karmoisinskove og sjælesanddale.', 'Kan ikke brænde. Med få sekunders mellemrum brøler den, så alle tæt på bliver såret og kastet tilbage.'],
     demon_imp: ['Over hele Nether og en sjælden gang i Oververdenen om natten.', 'Hurtig og kan ikke brænde. Den springer fra sted til sted, og når du rammer den, kan den forsvinde og dukke op bag dig.'],
+    zombie_king: ['Overalt i Oververdenen om natten.', 'Udød. Når den ser dig, løfter den armene og kalder zombier op af jorden, som kæmper for den. Kronen skærmer den mod solen.'],
+    skeletal_mutant: ['Oververdenen om natten, huler og sjælesanddale.', 'Udød, med fire arme og en bue af knogle: den skyder salver af tre pile. Brænder i solen.'],
+    mutant_creeper: ['Overalt i Oververdenen om natten.', 'Kommer du tæt på, hvæser den, svulmer op og eksploderer – uden at dø. Eksplosioner kan ikke skade den, og få sekunder senere gør den det igen. Den ødelægger ikke blokke.'],
   },
   featuresTitle: 'Sådan overlever du dem',
   features: [
@@ -189,6 +204,8 @@ const da = {
     ['Vand og ild', 'Vandelementarer er meget svagere på land. Ildelementarer hader vand: kæmp mod en i regnvejr, eller lok den ud i en flod.'],
     ['Luftelementar', 'Støvler med Fjerfald, eller en vandspand klar til at gribe dit fald.'],
     ['Dæmoner', 'Tag et skjold med, og træk dig tilbage, når kæmpen rejser sig for at brøle. Plageånder teleporterer: kæmp med ryggen mod en mur.'],
+    ['Udøde', 'Smite (Hellig) virker på zombiekongen og skeletmutanten. Dræb kongen hurtigt, før hans undersåtter hober sig op, og lok mutanten ud i solen – eller gem dig bag et skjold for dens pile.'],
+    ['Mutantcreeper', 'Når den hvæser, så løb! Kæmp mod den med bue, og træd tilbage, hver gang den begynder at svulme op.'],
     ['Fredelig', 'På sværhedsgraden Fredelig dukker monstrene aldrig op og jager aldrig spillere.'],
   ],
   itemsTitle: 'Det efterlader de',

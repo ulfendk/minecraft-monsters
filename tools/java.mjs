@@ -34,6 +34,16 @@ const BEDROCK_TO_JAVA_SOUNDS = {
   'mob.endermen.idle': 'entity.enderman.ambient',
   'mob.endermen.hit': 'entity.enderman.hurt',
   'mob.endermen.death': 'entity.enderman.death',
+  'mob.zombie.say': 'entity.zombie.ambient',
+  'mob.zombie.hurt': 'entity.zombie.hurt',
+  'mob.zombie.death': 'entity.zombie.death',
+  'mob.zombie.step': 'entity.zombie.step',
+  'mob.skeleton.say': 'entity.skeleton.ambient',
+  'mob.skeleton.hurt': 'entity.skeleton.hurt',
+  'mob.skeleton.death': 'entity.skeleton.death',
+  'mob.skeleton.step': 'entity.skeleton.step',
+  'mob.creeper.say': 'entity.creeper.hurt',
+  'mob.creeper.death': 'entity.creeper.death',
 };
 
 const javaItem = (id) => (id.includes(':') ? id : `minecraft:${id}`);
@@ -67,6 +77,7 @@ function speciesRecord(m) {
     traits: {
       fireImmune: !!m.traits.fireImmune, lava: !!m.traits.lava, swims: !!m.traits.swims,
       flies: !!m.traits.flies, waterSensitive: !!m.traits.waterSensitive, noFall: !!m.traits.noFall,
+      undead: !!m.traits.undead, burnsInDaylight: !!m.traits.burnsInDaylight, blastProof: !!m.traits.blastProof,
     },
     burnSeconds: m.burnSeconds ?? 0,
     slam: m.slam ?? null,
@@ -75,6 +86,9 @@ function speciesRecord(m) {
     fireball: m.fireball ?? null,
     roar: m.roar ?? null,
     teleport: m.teleport ?? null,
+    summon: m.summon ?? null,
+    volley: m.volley ?? null,
+    blast: m.blast ?? null,
     particle: m.particle ?? null,
     sounds: {
       ambient: javaSound(m.sounds.ambient), hurt: javaSound(m.sounds.hurt), death: javaSound(m.sounds.death), step: javaSound(m.sounds.step),
@@ -147,6 +161,11 @@ export async function buildJava({ monsters, models, items, recipes, langs, icon,
 
   await write(join(D, 'species.json'), monsters.map(speciesRecord));
   await write(join(D, 'items.json'), items.map((i) => i.id));
+  // Undead monsters (Smite, healing and harming work the other way round), and
+  // the ones that burn in the sun.
+  const tag = (pred) => ({ replace: false, values: monsters.filter(pred).map((m) => `${NS}:${m.id}`) });
+  await write(join(OUT, 'data', 'minecraft', 'tags', 'entity_type', 'undead.json'), tag((m) => m.traits.undead));
+  await write(join(OUT, 'data', 'minecraft', 'tags', 'entity_type', 'burn_in_daylight.json'), tag((m) => m.traits.burnsInDaylight));
   for (const recipe of recipes) {
     const [name, body] = javaRecipe(recipe);
     await write(join(D, 'recipe', `${name}.json`), body);

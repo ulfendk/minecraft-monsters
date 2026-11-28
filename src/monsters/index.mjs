@@ -7,5 +7,8 @@ import airElemental from './air_elemental.mjs';
 import fireElemental from './fire_elemental.mjs';
 import demonBrute from './demon_brute.mjs';
 import demonImp from './demon_imp.mjs';
+import zombieKing from './zombie_king.mjs';
+import skeletalMutant from './skeletal_mutant.mjs';
+import mutantCreeper from './mutant_creeper.mjs';
 
-export const MONSTERS = [rockGolem, lavaFiend, earthTitan, waterElemental, airElemental, fireElemental, demonBrute, demonImp];
+export const MONSTERS = [rockGolem, lavaFiend, earthTitan, waterElemental, airElemental, fireElemental, demonBrute, demonImp, zombieKing, skeletalMutant, mutantCreeper];

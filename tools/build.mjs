@@ -80,6 +80,8 @@ function scriptData(monsters) {
     gust: m.gust,
     roar: m.roar,
     teleport: m.teleport,
+    summon: m.summon,
+    blast: m.blast,
     armor: m.armor,
     health: m.health,
   }]));

@@ -28,16 +28,20 @@ public record Species(
 	@Nullable Slam slam,
 	@Nullable Drench drench,
 	@Nullable Gust gust,
-	@Nullable Fireball fireball,
+	@Nullable Ranged fireball,
 	@Nullable Roar roar,
 	@Nullable Teleport teleport,
+	@Nullable Summon summon,
+	@Nullable Ranged volley,
+	@Nullable Blast blast,
 	@Nullable String particle,
 	Sounds sounds,
 	List<Spawn> spawn,
 	List<String> egg,
 	List<String> animations
 ) {
-	public record Traits(boolean fireImmune, boolean lava, boolean swims, boolean flies, boolean waterSensitive, boolean noFall) {}
+	public record Traits(boolean fireImmune, boolean lava, boolean swims, boolean flies, boolean waterSensitive, boolean noFall,
+		boolean undead, boolean burnsInDaylight, boolean blastProof) {}
 
 	public record Slam(double radius, float damage, int slowSeconds) {}
 
@@ -45,11 +49,16 @@ public record Species(
 
 	public record Gust(double horizontal, double vertical) {}
 
-	public record Fireball(List<Float> interval, int burst, float range) {}
+	/** Fireballs (Fire Elemental) or arrows (Skeletal Mutant), shot in bursts. */
+	public record Ranged(List<Float> interval, int burst, float range) {}
 
 	public record Roar(double radius, float damage, double strength, double lift, int cooldown) {}
 
 	public record Teleport(double range, int randomEvery) {}
+
+	public record Summon(double radius, int count, int max, int cooldown) {}
+
+	public record Blast(double trigger, int fuseTicks, float power, int cooldown) {}
 
 	public record Sounds(String ambient, String hurt, String death, String step, float pitchMin, float pitchMax, int interval) {}
 

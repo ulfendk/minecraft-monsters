@@ -2,8 +2,9 @@
 //
 // Every monster is a hostile `monster` that hunts players and villagers. Its
 // traits pick the movement (walk, swim, fly, wade through lava) and immunities;
-// its power is partly data-driven here (armour, fireballs, teleporting) and
-// partly in the Script API (scripts/main.js: burning, slams, gusts, roars).
+// its power is partly data-driven here (armour, fireballs, arrows, teleporting)
+// and partly in the Script API (scripts/main.js: burning, slams, gusts, roars,
+// summoning and blasts).
 import { NS } from './constants.mjs';
 
 /** Prefix vanilla items with minecraft: and our own with the namespace. */
@@ -73,15 +74,16 @@ function damageSensor(m) {
   const triggers = [];
   if (m.traits.noFall) triggers.push({ cause: 'fall', deals_damage: 'no' });
   if (m.traits.swims) triggers.push({ cause: 'drowning', deals_damage: 'no' });
+  if (m.traits.blastProof) for (const cause of ['entity_explosion', 'block_explosion']) triggers.push({ cause, deals_damage: 'no' });
   if (m.armor) triggers.push({ cause: 'all', damage_multiplier: m.armor });
   return triggers.length ? { 'minecraft:damage_sensor': { triggers } } : {};
 }
 
 function attack(m) {
-  if (m.power === 'fireball') {
-    const f = m.fireball;
+  const f = m.fireball ?? m.volley;
+  if (f) {
     return {
-      'minecraft:shooter': { def: 'minecraft:small_fireball' },
+      'minecraft:shooter': { def: m.fireball ? 'minecraft:small_fireball' : 'minecraft:arrow' },
       'minecraft:behavior.ranged_attack': {
         priority: 3, burst_shots: f.burst, burst_interval: 0.3, charge_charged_trigger: 0, charge_shoot_trigger: 2,
         attack_interval_min: f.interval[0], attack_interval_max: f.interval[1], attack_radius: f.range,
@@ -106,7 +108,7 @@ export function buildEntity(m) {
     'minecraft:entity': {
       description: { identifier: `${NS}:${m.id}`, spawn_category: 'monster', is_spawnable: true, is_summonable: true },
       components: {
-        'minecraft:type_family': { family: [m.id, NS, 'monster', 'mob'] },
+        'minecraft:type_family': { family: [m.id, NS, 'monster', ...(t.undead ? ['undead'] : []), 'mob'] },
         'minecraft:collision_box': { width: m.size[0], height: m.size[1] },
         'minecraft:health': { value: m.health, max: m.health },
         'minecraft:movement': { value: m.speed },
@@ -123,6 +125,7 @@ export function buildEntity(m) {
         'minecraft:despawn': { despawn_from_distance: {} },
         'minecraft:conditional_bandwidth_optimization': {},
         ...(t.fireImmune ? { 'minecraft:fire_immune': {} } : {}),
+        ...(t.burnsInDaylight ? { 'minecraft:burns_in_daylight': {} } : {}),
         ...(m.power === 'teleport' ? {
           'minecraft:teleport': {
             random_teleports: true, max_random_teleport_time: m.teleport.randomEvery, random_teleport_cube: [16, 8, 16],

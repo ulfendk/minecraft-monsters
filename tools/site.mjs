@@ -154,6 +154,9 @@ h3.edition { margin: 18px 0 10px; font: 700 1.15rem/1.2 system-ui, -apple-system
 .fire_elemental .portrait { background: linear-gradient(180deg, #1a0c10 0, #6a2a1a 70%, #c9a15a 70%); }
 .demon_brute .portrait { background: linear-gradient(180deg, #1a0606 0, #4a0e0a 70%, #6a1410 70%, #2a0806 100%); }
 .demon_imp .portrait { background: linear-gradient(180deg, #160a14 0, #3a1030 70%, #4a2a40 70%); }
+.zombie_king .portrait { background: linear-gradient(180deg, #0e1424 0, #2a3450 70%, #3a4a2a 70%); }
+.skeletal_mutant .portrait { background: linear-gradient(180deg, #101018 0, #2e2c3a 70%, #4a4436 70%); }
+.mutant_creeper .portrait { background: linear-gradient(180deg, #0c1a14 0, #24402e 70%, #3f6a2a 70%); }
 .card .meta { color: var(--muted); font-size: .95rem; }
 .card .drop { display: flex; align-items: center; gap: 8px; margin-bottom: 0; }
 .portrait img { width: 100%; height: auto; }
