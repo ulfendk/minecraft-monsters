@@ -59,7 +59,8 @@ send difficulty easy
 send time set noon
 sleep 5
 x=0
-for id in $(node -e "import('./src/monsters/index.mjs').then(m => console.log(m.MONSTERS.map(x => x.id).join(' ')))"); do
+# One of every monster in the built pack (CI runs this job without node_modules).
+for id in $(ls build/behavior_pack/entities | sed 's/\.json$//'); do
   send summon "monsters:$id" "$x" -60 6
   x=$((x + 6))
 done
