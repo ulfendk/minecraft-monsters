@@ -11,7 +11,12 @@ import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.core.registries.Registries;
@@ -200,8 +205,8 @@ public class MonsterGameTests {
 		List<ElementalMonster> kings = helper.getLevel().getEntitiesOfClass(ElementalMonster.class, area, m -> m.species().id().equals("zombie_king"));
 		if (kings.size() != 1) helper.fail(kings.size() + " kings in the castle, expected 1");
 		if (!kings.get(0).isPersistenceRequired()) helper.fail("The castle's king may despawn");
-		boolean chest = BlockPos.betweenClosedStream(area.deflate(0.5)).anyMatch(p -> helper.getLevel().getBlockState(p).is(Blocks.CHEST));
-		if (!chest) helper.fail("No treasure chest in the castle");
+		long chests = BlockPos.betweenClosedStream(area.deflate(0.5)).filter(p -> helper.getLevel().getBlockState(p).is(Blocks.CHEST)).count();
+		if (chests != 2) helper.fail(chests + " chests in the castle, expected 2 (the throne room's and the hidden vault's)");
 		helper.succeed();
 	}
 
@@ -216,6 +221,23 @@ public class MonsterGameTests {
 		}
 		if (!king.isPersistenceRequired() || !king.hasHome()) helper.fail("The castle's king may wander off or despawn");
 		if (roamer.isPersistenceRequired() || roamer.hasHome()) helper.fail("A roaming king is tied to a castle");
+		helper.succeed();
+	}
+
+	/** The crown, the horns and the bone helm go on your head and give armour. */
+	@GameTest(maxTicks = 100)
+	public void helmets(GameTestHelper helper) {
+		for (var e : SpeciesRegistry.helmets().entrySet()) {
+			ItemStack stack = new ItemStack(MonsterRegistry.ITEMS.get(e.getKey()));
+			Equippable eq = stack.get(DataComponents.EQUIPPABLE);
+			if (eq == null || eq.slot() != EquipmentSlot.HEAD) helper.fail(e.getKey() + " can't be worn on the head");
+			double[] armor = {0};
+			stack.forEachModifier(EquipmentSlot.HEAD, (attr, mod) -> {
+				if (attr.equals(Attributes.ARMOR)) armor[0] += mod.amount();
+			});
+			if (armor[0] != e.getValue()) helper.fail(e.getKey() + " gives " + armor[0] + " armour, expected " + e.getValue());
+		}
+		if (SpeciesRegistry.helmets().size() != 3) helper.fail("Expected 3 helmets, found " + SpeciesRegistry.helmets().keySet());
 		helper.succeed();
 	}
 

@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { NS } from '../src/lib/constants.mjs';
 import { eggIcon } from '../src/lib/texture.mjs';
 import { lootPools } from '../src/lib/behavior.mjs';
-import { CASTLE, CASTLE_LOOT, CASTLE_ROLLS, castleJavaTemplate } from './structure.mjs';
+import { CASTLE, CHEST_TABLES, castleJavaTemplate } from './structure.mjs';
 
 const BEDROCK_TO_JAVA_SOUNDS = {
   'mob.ravager.ambient': 'entity.ravager.ambient',
@@ -180,11 +180,11 @@ async function buildCastle(D) {
   await write(join(D, 'tags', 'worldgen', 'biome', 'has_structure', 'castle.json'), {
     values: ['#minecraft:is_forest', '#minecraft:is_taiga', 'minecraft:plains', 'minecraft:sunflower_plains', 'minecraft:meadow', 'minecraft:savanna', 'minecraft:desert', 'minecraft:snowy_plains'],
   });
-  await write(join(D, 'loot_table', 'chests', 'castle.json'), {
+  for (const [name, t] of Object.entries(CHEST_TABLES)) await write(join(D, 'loot_table', 'chests', `${name}.json`), {
     type: 'minecraft:chest',
     pools: [{
-      rolls: { type: 'minecraft:uniform', min: CASTLE_ROLLS[0], max: CASTLE_ROLLS[1] },
-      entries: CASTLE_LOOT.map((l) => ({
+      rolls: { type: 'minecraft:uniform', min: t.rolls[0], max: t.rolls[1] },
+      entries: t.entries.map((l) => ({
         type: 'minecraft:item', name: javaItem(l.item), weight: l.weight,
         functions: [{ function: 'minecraft:set_count', count: { type: 'minecraft:uniform', min: l.min, max: l.max } }],
       })),
@@ -192,7 +192,31 @@ async function buildCastle(D) {
   });
 }
 
-export async function buildJava({ monsters, models, items, recipes, langs, icon, OUT }) {
+/**
+ * A helmet's worn model as a Java block model: the same cubes as the Bedrock
+ * attachable, moved into item-model space. On a head, an item model is drawn 10/16
+ * of a block across with its centre on the head's centre, so one player pixel is
+ * 1.6 model units and the head's centre (0, 28, 0) is (8, 8, 8).
+ */
+function wornModel(id, { geo }) {
+  const k = 1.6, r = (n) => Math.round(n * 1000) / 1000;
+  const to = ([x, y, z]) => [r(8 + x * k), r(8 + (y - 28) * k), r(8 + z * k)];
+  const uv = (u, v, w, h) => [u, v, u + w, v + h].map((n, i) => r((n * 16) / (i % 2 ? geo.height : geo.width)));
+  const elements = geo.layout.map((c) => {
+    const [w, h, d] = c.size, [u, v] = c.uv;
+    const face = (rect) => ({ uv: uv(...rect), texture: '#0' });
+    return {
+      from: to(c.origin), to: to(c.origin.map((o, i) => o + c.size[i])),
+      faces: {
+        west: face([u, v + d, d, h]), north: face([u + d, v + d, w, h]), east: face([u + d + w, v + d, d, h]),
+        south: face([u + 2 * d + w, v + d, w, h]), up: face([u + d, v, w, d]), down: face([u + d + w, v, w, d]),
+      },
+    };
+  });
+  return { textures: { 0: `${NS}:item/${id}_worn`, particle: `${NS}:item/${id}` }, elements };
+}
+
+export async function buildJava({ monsters, models, items, helmets, recipes, langs, icon, OUT }) {
   await rm(OUT, { recursive: true, force: true });
   const A = join(OUT, 'assets', NS);
   const D = join(OUT, 'data', NS);
@@ -213,6 +237,20 @@ export async function buildJava({ monsters, models, items, recipes, langs, icon,
 
   await write(join(D, 'species.json'), monsters.map(speciesRecord));
   await write(join(D, 'items.json'), items.map((i) => i.id));
+  // Helmets: worn as their 3D model (drawn on the head because they have no armour
+  // texture), shown flat everywhere else.
+  await write(join(D, 'helmets.json'), Object.fromEntries(items.filter((i) => i.helmet).map((i) => [i.id, i.helmet.armor])));
+  for (const [id, h] of Object.entries(helmets)) {
+    await write(join(A, 'textures', 'item', `${id}_worn.png`), h.texture);
+    await write(join(A, 'models', 'item', `${id}_worn.json`), wornModel(id, h));
+    await write(join(A, 'items', `${id}.json`), {
+      model: {
+        type: 'minecraft:select', property: 'minecraft:display_context',
+        cases: [{ when: 'head', model: { type: 'minecraft:model', model: `${NS}:item/${id}_worn` } }],
+        fallback: { type: 'minecraft:model', model: `${NS}:item/${id}` },
+      },
+    });
+  }
   // Undead monsters (Smite, healing and harming work the other way round), and
   // the ones that burn in the sun.
   const tag = (pred) => ({ replace: false, values: monsters.filter(pred).map((m) => `${NS}:${m.id}`) });

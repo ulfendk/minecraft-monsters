@@ -1,7 +1,9 @@
 // The Zombie King's castle: a ruined square castle of mossy, cracked stone bricks
 // with a curtain wall, four corner towers, a gatehouse with a rusty portcullis and
 // a keep at the back. In the keep a red carpet runs to a golden throne; the king
-// stands in front of it and his treasure chest sits beside it.
+// stands in front of it and his treasure chest sits beside it. Sealed in the
+// foundation under the keep is his hidden vault, with no way in but to dig: a
+// cracked tile in the keep's floor is the only clue.
 //
 // One layout, written as a Bedrock .mcstructure (tools/structure.mjs, placed by a
 // world-generation feature) and as a Java structure template (placed by a jigsaw
@@ -21,6 +23,9 @@ export const CASTLE = {
   king: [11, 0, 5],
   throne: [11, 0, 2],
   chest: [14, 0, 2],
+  // The hidden vault: its inside (x, z ranges) between these heights below the
+  // ground floor, its chest, and the cracked floor tile above it.
+  vault: { x: [9, 13], z: [3, 8], y: [-5, -3], chest: [11, -5, 8], hint: [13, -1, 7] },
   // How far the king strays from his throne room.
   homeRadius: 20,
   // Rarity: Bedrock places one in about this many chunks of suitable land; Java
@@ -64,8 +69,23 @@ export function castleLayout() {
   const [cx, , cz] = C.chest;
   const [kx, , kz] = C.king;
 
+  const v = C.vault;
+  const inVault = (x, h, z) => x >= v.x[0] && x <= v.x[1] && z >= v.z[0] && z <= v.z[1] && h >= v.y[0] && h <= v.y[1];
+  const aroundVault = (x, h, z) => x >= v.x[0] - 1 && x <= v.x[1] + 1 && z >= v.z[0] - 1 && z <= v.z[1] + 1 && h >= v.y[0] - 1 && h < -1;
+
   const at = (x, y, z) => {
     const h = y - S; // height above the ground floor
+    // The hidden vault: gold, a lantern, cobwebs and the king's best treasure.
+    if (inVault(x, h, z)) {
+      if (x === v.chest[0] && h === v.chest[1] && z === v.chest[2]) return 'vault_chest';
+      if (h === v.y[0] && z === v.z[0] && x <= v.x[0] + 1) return 'gold';
+      if (h === v.y[0] + 1 && z === v.z[0] && x === v.x[0]) return 'gold';
+      if (h === v.y[0] && x === v.x[1] && z === v.z[0]) return 'lantern';
+      if (h === v.y[1] && (x === v.x[0] || x === v.x[1]) && hash(x, y, z) < 0.6) return 'cobweb';
+      return 'air';
+    }
+    if (aroundVault(x, h, z)) return h === v.y[0] - 1 ? 'keep_floor' : brick(x, y, z);
+    if (h === -1 && x === v.hint[0] && z === v.hint[2]) return 'cracked_floor';
     // Foundation, and the courtyard paving on top of it.
     if (h < 0) {
       if (h === -1 && inKeep(x, z) && !keepEdge(x, z)) return x === kx && z === kz ? 'king_marker' : 'keep_floor';

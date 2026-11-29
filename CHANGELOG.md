@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.0] - 2026-11-29
+- **Wear your trophies:** the King's Crown, the Demon Horn and the Mutant Bone go on your head as a golden crown (2 armour), a circlet with a demon's horns (3 armour) and a helm of bone (2 armour), each a 3D model on the head. They never wear out.
+- **A hidden treasure under the castle:** sealed in the foundation under the keep is the Zombie King's vault, with a chest of his best treasure (diamonds, gold blocks, emeralds, bottles o' enchanting, and sometimes an enchanted golden apple). There is no way in but to dig – a cracked tile in the keep's floor is the only clue. Only castles that generate after updating have it.
+
 ## [0.3.0] - 2026-11-29
 - **The Zombie King's castle:** ruined castles of mossy stone generate on plains and in forests, taigas, savannas and deserts – a curtain wall with four corner towers and a gate, and a keep at the back. In the throne room a red carpet leads to a golden throne where the Zombie King waits. He stays in his castle (he never despawns and doesn't wander far), and beside the throne is his treasure chest. Castles appear only in newly explored chunks.
 

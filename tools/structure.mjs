@@ -128,6 +128,7 @@ const BLOCKS = {
   mossy_cobble: { bedrock: ['minecraft:mossy_cobblestone'], java: ['minecraft:mossy_cobblestone'] },
   gravel: { bedrock: ['minecraft:gravel'], java: ['minecraft:gravel'] },
   keep_floor: { bedrock: ['minecraft:polished_blackstone_bricks'], java: ['minecraft:polished_blackstone_bricks'] },
+  cracked_floor: { bedrock: ['minecraft:cracked_polished_blackstone_bricks'], java: ['minecraft:cracked_polished_blackstone_bricks'] },
   // Java places the king with the castle; Bedrock needs the marker, which turns into floor.
   king_marker: { bedrock: [CASTLE_HEART], java: ['minecraft:polished_blackstone_bricks'] },
   planks: { bedrock: ['minecraft:dark_oak_planks'], java: ['minecraft:dark_oak_planks'] },
@@ -141,7 +142,17 @@ const BLOCKS = {
     bedrock: ['minecraft:chest', { 'minecraft:cardinal_direction': 'south' }],
     java: ['minecraft:chest', { facing: 'south', type: 'single', waterlogged: 'false' }],
   },
+  vault_chest: {
+    bedrock: ['minecraft:chest', { 'minecraft:cardinal_direction': 'north' }],
+    java: ['minecraft:chest', { facing: 'north', type: 'single', waterlogged: 'false' }],
+  },
 };
+
+/** Which loot table each kind of chest is filled from (castle and castle_vault). */
+const CHEST_LOOT = { chest: 'castle', vault_chest: 'castle_vault' };
+
+/** The chests' loot, for both editions: { table: { rolls, entries } }. */
+export const CHEST_TABLES = {};
 
 /** The treasure in the chest beside the throne (both editions' loot tables). */
 export const CASTLE_LOOT = [
@@ -155,6 +166,23 @@ export const CASTLE_LOOT = [
   { item: 'diamond', min: 1, max: 2, weight: 2 },
 ];
 export const CASTLE_ROLLS = [4, 7];
+CHEST_TABLES.castle = { rolls: CASTLE_ROLLS, entries: CASTLE_LOOT };
+
+/** The hidden vault under the keep: the king's best treasure. */
+CHEST_TABLES.castle_vault = {
+  rolls: [5, 8],
+  entries: [
+    { item: 'diamond', min: 2, max: 5, weight: 8 },
+    { item: 'gold_ingot', min: 6, max: 14, weight: 8 },
+    { item: 'emerald', min: 4, max: 10, weight: 8 },
+    { item: 'gold_block', min: 1, max: 3, weight: 6 },
+    { item: 'golden_apple', min: 1, max: 3, weight: 6 },
+    { item: 'experience_bottle', min: 4, max: 10, weight: 6 },
+    { item: 'name_tag', min: 1, max: 1, weight: 3 },
+    { item: 'diamond_horse_armor', min: 1, max: 1, weight: 3 },
+    { item: 'enchanted_golden_apple', min: 1, max: 1, weight: 2 },
+  ],
+};
 
 function forEachBlock(layout, fn) {
   const [sx, sy, sz] = layout.size;
@@ -172,11 +200,11 @@ export function castleMcstructure() {
       seen.set(kind, palette.length);
       palette.push({ name, states, version: BLOCK_VERSION });
     }
-    if (kind === 'chest') {
+    if (CHEST_LOOT[kind]) {
       positionData[String(indices.length)] = {
         block_entity_data: {
           id: 'Chest', isMovable: byte(1), Findable: byte(0), x, y, z,
-          LootTable: `loot_tables/chests/${NS}_castle.json`, LootTableSeed: 0, Items: list('compound', []),
+          LootTable: `loot_tables/chests/${NS}_${CHEST_LOOT[kind]}.json`, LootTableSeed: 0, Items: list('compound', []),
         },
       };
     }
@@ -206,7 +234,7 @@ export function castleJavaTemplate() {
       palette.push(props ? { id: Name, properties: props } : { id: Name });
     }
     const block = { pos: list('int', [x, y, z]), state: seen.get(kind) };
-    if (kind === 'chest') block.nbt = { id: 'minecraft:chest', LootTable: `${NS}:chests/castle` };
+    if (CHEST_LOOT[kind]) block.nbt = { id: 'minecraft:chest', LootTable: `${NS}:chests/${CHEST_LOOT[kind]}` };
     blocks.push(block);
   });
   const [mx, my, mz] = layout.marker;

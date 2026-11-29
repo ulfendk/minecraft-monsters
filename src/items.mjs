@@ -2,6 +2,7 @@
 // pixel art in the style of the vanilla items.
 import { NS } from './lib/constants.mjs';
 import { pixelIcon } from './lib/texture.mjs';
+import { HELMETS } from './helmets.mjs';
 
 const ICONS = {
   stone_heart: [[
@@ -204,11 +205,16 @@ const ICONS = {
   ], { O: '#1a2a14', G: '#4caf3a', g: '#2a6a22', L: '#8ad86a', Y: '#c8ff7a', W: '#f4ffe0' }],
 };
 
-export const items = Object.entries(ICONS).map(([id, [rows, palette]]) => ({
-  id,
-  category: 'items',
-  icon: pixelIcon(rows, palette),
-}));
+export const items = Object.entries(ICONS).map(([id, [rows, palette]]) => {
+  const helmet = HELMETS[id];
+  return {
+    id,
+    category: helmet ? 'equipment' : 'items',
+    icon: pixelIcon(rows, palette),
+    // Trophies you can wear (src/helmets.mjs). They never wear out.
+    ...(helmet ? { stack: 1, helmet, components: { 'minecraft:wearable': { slot: 'slot.armor.head', protection: helmet.armor } } } : {}),
+  };
+});
 
 // No recipes yet: the trophies are for collecting (and for future versions).
 export const recipes = [];

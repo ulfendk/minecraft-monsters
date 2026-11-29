@@ -36,3 +36,22 @@ console.log(`Wrote previews to ${OUT}/`);
 const { castleArt } = await import('./castle-art.mjs');
 await writeFile(join(OUT, 'castle.png'), castleArt({ background: '#ece2c8' }));
 await writeFile(join(OUT, 'castle_inside.png'), castleArt({ background: '#ece2c8', cut: 3 }));
+
+// The helmets, each on a plain head.
+const { HELMETS } = await import('../src/helmets.mjs');
+const { buildGeometry } = await import('../src/lib/model.mjs');
+const { paintTexture } = await import('../src/lib/texture.mjs');
+const { frontEyes } = await import('../src/lib/parts.mjs');
+const heads = [];
+for (const [id, h] of Object.entries(HELMETS)) {
+  const spec = { bones: [{ name: 'head', pivot: [0, 24, 0], cubes: [
+    { origin: [-4, 24, -4], size: [8, 8, 8], mat: 'skin', marks: frontEyes(8, { gap: 2, down: 4, color: '#3a2a8a' }) },
+    ...h.model.bones[0].cubes,
+  ] }] };
+  const geo = buildGeometry(`geometry.preview.${id}`, spec);
+  const tex = paintTexture(geo, { ...h.materials, skin: '#c8946a' });
+  for (const yaw of [35, 180]) heads.push(render(geo.geometry, tex, { yaw, size: 200, scale: 9, pitch: 15 }));
+}
+await writeFile(join(OUT, 'helmets.png'), sheet(heads, { cols: 2, cell: 200 }));
+// The hidden vault, with the foundation round it taken away.
+await writeFile(join(OUT, 'castle_vault.png'), castleArt({ background: '#ece2c8', from: -6, cut: -2, skip: ['cobble', 'mossy_cobble', 'gravel', 'keep_floor', 'king_marker'] }));

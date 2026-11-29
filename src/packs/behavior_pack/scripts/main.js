@@ -248,7 +248,7 @@ system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
 /**
  * Used by tools/bds-test.sh: `scriptevent monsters:castletest` puts a castle down
  * and checks a little later that the king came, the marker is gone and the
- * treasure chest is there.
+ * treasure chest and the hidden vault's chest are there.
  */
 function castleTest() {
   const dim = world.getDimension('overworld');
@@ -258,6 +258,7 @@ function castleTest() {
   world.structureManager.place(structure, dim, corner);
   const marker = { x: corner.x + CASTLE.marker[0], y: corner.y + CASTLE.marker[1], z: corner.z + CASTLE.marker[2] };
   const chest = { x: corner.x + CASTLE.chest[0], y: corner.y + CASTLE.skirt + CASTLE.chest[1], z: corner.z + CASTLE.chest[2] };
+  const vault = { x: corner.x + CASTLE.vaultChest[0], y: corner.y + CASTLE.skirt + CASTLE.vaultChest[1], z: corner.z + CASTLE.vaultChest[2] };
   system.runTimeout(() => {
     const problems = [];
     const kings = dim.getEntities({ type: `${NS}:zombie_king`, location: { x: marker.x + 0.5, y: marker.y + 1, z: marker.z + 0.5 }, maxDistance: 4 });
@@ -266,6 +267,8 @@ function castleTest() {
     if (floor !== KEEP_FLOOR) problems.push(`the marker is ${floor}, expected ${KEEP_FLOOR}`);
     const box = dim.getBlock(chest)?.typeId;
     if (box !== 'minecraft:chest') problems.push(`no treasure chest (found ${box})`);
+    const hidden = dim.getBlock(vault)?.typeId;
+    if (hidden !== 'minecraft:chest') problems.push(`no chest in the hidden vault (found ${hidden})`);
     console.log(problems.length ? `[Elemental Monsters] castle FAIL: ${problems.join('; ')}` : `[Elemental Monsters] castle PASS: ${structure.size.x}x${structure.size.y}x${structure.size.z}`);
   }, 100);
 }

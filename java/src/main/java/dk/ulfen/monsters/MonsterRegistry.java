@@ -35,7 +35,15 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
@@ -75,7 +83,10 @@ public final class MonsterRegistry {
 			registerSpawns(s, type);
 			SPAWN_EGGS.put(s.id(), item(s.id() + "_spawn_egg", new Item.Properties().spawnEgg(type)));
 		}
-		for (String id : SpeciesRegistry.items()) ITEMS.put(id, item(id, new Item.Properties()));
+		for (String id : SpeciesRegistry.items()) {
+			Integer armor = SpeciesRegistry.helmets().get(id);
+			ITEMS.put(id, item(id, armor == null ? new Item.Properties() : helmet(id, armor)));
+		}
 
 		CreativeModeTab tab = FabricCreativeModeTab.builder()
 			.title(Component.translatable("itemGroup." + ElementalMonsters.MOD_ID))
@@ -86,6 +97,18 @@ public final class MonsterRegistry {
 			})
 			.build();
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("monsters"), tab);
+	}
+
+	/**
+	 * A trophy worn on the head (crown, horns, bone helm). It has no armour texture,
+	 * so its 3D item model is drawn on the head instead; it never wears out.
+	 */
+	private static Item.Properties helmet(String id, int armor) {
+		return new Item.Properties().stacksTo(1)
+			.component(DataComponents.EQUIPPABLE, Equippable.builder(EquipmentSlot.HEAD).setEquipSound(SoundEvents.ARMOR_EQUIP_GOLD).build())
+			.attributes(ItemAttributeModifiers.builder()
+				.add(Attributes.ARMOR, new AttributeModifier(id(id + "_armor"), armor, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.HEAD)
+				.build());
 	}
 
 	private static Item item(String name, Item.Properties props) {

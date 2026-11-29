@@ -18,6 +18,7 @@ import net.minecraft.world.entity.EntityType;
 public final class SpeciesRegistry {
 	private static final Map<String, Species> BY_ID = new LinkedHashMap<>();
 	private static List<String> items = List.of();
+	private static Map<String, Integer> helmets = Map.of();
 
 	private SpeciesRegistry() {}
 
@@ -26,6 +27,7 @@ public final class SpeciesRegistry {
 		List<Species> list = read("species.json", new TypeToken<List<Species>>() {});
 		for (Species s : list) BY_ID.put(s.id(), s);
 		items = read("items.json", new TypeToken<List<String>>() {});
+		helmets = read("helmets.json", new TypeToken<Map<String, Integer>>() {});
 	}
 
 	private static <T> T read(String file, TypeToken<T> type) {
@@ -46,6 +48,12 @@ public final class SpeciesRegistry {
 	public static List<String> items() {
 		load();
 		return items;
+	}
+
+	/** Trophies that can be worn on the head, and their armour points (src/helmets.mjs). */
+	public static Map<String, Integer> helmets() {
+		load();
+		return helmets;
 	}
 
 	public static Species get(String id) {

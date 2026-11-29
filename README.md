@@ -26,7 +26,10 @@ All eleven are as big as a [werewolf](https://github.com/ulfendk/minecraft-werew
 ### The Zombie King's castle
 ![The Zombie King's castle](https://ulfendk.github.io/minecraft-monsters/img/castle.png)
 
-Ruined castles of mossy stone brick (23 × 23 blocks) generate on plains and in forests, taigas, savannas and deserts, in newly explored chunks: a curtain wall with four corner towers, a gate with a rusty portcullis, and a keep at the back. In the throne room a red carpet runs up to a golden throne, and the Zombie King stands in front of it. That king never despawns and stays within 20 blocks of his throne. Beside the throne is a treasure chest (gold, emeralds, golden apples, sometimes a diamond).
+Ruined castles of mossy stone brick (23 × 23 blocks) generate on plains and in forests, taigas, savannas and deserts, in newly explored chunks: a curtain wall with four corner towers, a gate with a rusty portcullis, and a keep at the back. In the throne room a red carpet runs up to a golden throne, and the Zombie King stands in front of it. That king never despawns and stays within 20 blocks of his throne. Beside the throne is a treasure chest (gold, emeralds, golden apples, sometimes a diamond). Sealed in the foundation under the keep is a hidden vault with the king's best treasure; there's no way in but to dig, and a cracked tile in the keep's floor is the only clue.
+
+### Helmets
+Three trophies can be worn on the head, each as a 3D model: the King's Crown (2 armour), the Demon Horn as a horned circlet (3 armour) and the Mutant Bone as a bone helm (2 armour). They never wear out. The models are in `src/helmets.mjs`: an attachable on Bedrock, and on Java the item's model when it is on a head.
 
 English and Danish texts.
 
@@ -69,6 +72,7 @@ Each monster is one spec: stats, traits (fire immune, lava, swims, flies, hurt b
 | --- | --- |
 | `src/monsters/` | The eleven monsters: stats, power, spawning, model, texture recipe and animations |
 | `src/castle.mjs` | The Zombie King's castle: one block layout for both editions |
+| `src/helmets.mjs` | The trophies you can wear: their 3D models and armour |
 | `src/items.mjs` | The eleven trophies the monsters drop |
 | `src/i18n.mjs` | English and Danish texts for the game and the website |
 | `src/lib/` | Generators: the giant body plan, model + UV packing, procedural and elemental textures, animations, entity JSON |
