@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Smoke test: load the packs into a Bedrock Dedicated Server (Docker), summon one
 # of every monster, run the add-on's self test (powers, immunities, items) and
-# fail if it doesn't pass or the content log reports errors.
+# fail if it doesn't pass or the content log reports errors. Then it puts the
+# Zombie King's castle down and checks that the king comes to his throne.
 # Usage: tools/bds-test.sh   (run `npm run build` first)
 set -euo pipefail
 
@@ -67,6 +68,8 @@ done
 sleep 5
 send scriptevent monsters:selftest
 sleep 3
+send scriptevent monsters:castletest
+sleep 8
 LOG=$(docker logs "$NAME" 2>&1)
 echo "$LOG" | grep -iE "monsters|elemental|error|warn|\[Scripting\]" | grep -vE "send-command|^\s*$" | tail -100 || true
 
@@ -76,6 +79,9 @@ fi
 passes=$(echo "$LOG" | grep -c "selftest PASS" || true)
 if echo "$LOG" | grep -q "selftest FAIL" || [ "$passes" -lt 1 ]; then
   echo "FAIL: the self test did not pass"; exit 1
+fi
+if ! echo "$LOG" | grep -q "castle PASS"; then
+  echo "FAIL: the castle test did not pass"; exit 1
 fi
 if echo "$LOG" | grep -E "ERROR|\[error\]|Error\]" | grep -viE "Failed to connect|network|telemetry" | grep -q .; then
   echo "FAIL: content log has errors"; exit 1

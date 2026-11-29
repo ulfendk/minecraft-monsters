@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.3.0] - 2026-11-29
+- **The Zombie King's castle:** ruined castles of mossy stone generate on plains and in forests, taigas, savannas and deserts – a curtain wall with four corner towers and a gate, and a keep at the back. In the throne room a red carpet leads to a golden throne where the Zombie King waits. He stays in his castle (he never despawns and doesn't wander far), and beside the throne is his treasure chest. Castles appear only in newly explored chunks.
+
 ## [0.2.1] - 2026-11-28
 - The Mutant Creeper's blast now breaks blocks, like a creeper's (unless the `mobGriefing` game rule is off).
 

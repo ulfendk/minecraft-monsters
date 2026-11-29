@@ -19,9 +19,14 @@ All eleven are as big as a [werewolf](https://github.com/ulfendk/minecraft-werew
 | Fire Elemental | Deserts and badlands at night, Nether Wastes | Bursts of fireballs; fire immune, hurt by water and rain | Living Ember |
 | Demon Brute | Crimson Forests, Soul Sand Valleys | Fire immune; roars, hurting and throwing back everyone close by | Demon Horn |
 | Demon Imp | The Nether, rarely the Overworld at night | Fast, fire immune, teleports, may blink behind whoever hits it | Imp Tail |
-| Zombie King | The Overworld at night | Undead; calls zombies up out of the ground to fight for it | King's Crown |
+| Zombie King | His castle, and the Overworld at night | Undead; calls zombies up out of the ground to fight for it | King's Crown |
 | Skeletal Mutant | The Overworld at night, caves, Soul Sand Valleys | Undead, four arms; volleys of arrows; burns in the sun | Mutant Bone |
 | Mutant Creeper | The Overworld at night | Swells up and explodes without dying, breaking blocks like a creeper; explosions can't hurt it | Blast Core |
+
+### The Zombie King's castle
+![The Zombie King's castle](https://ulfendk.github.io/minecraft-monsters/img/castle.png)
+
+Ruined castles of mossy stone brick (23 × 23 blocks) generate on plains and in forests, taigas, savannas and deserts, in newly explored chunks: a curtain wall with four corner towers, a gate with a rusty portcullis, and a keep at the back. In the throne room a red carpet runs up to a golden throne, and the Zombie King stands in front of it. That king never despawns and stays within 20 blocks of his throne. Beside the throne is a treasure chest (gold, emeralds, golden apples, sometimes a diamond).
 
 English and Danish texts.
 
@@ -56,11 +61,14 @@ cd java                       # Java edition (needs JDK 25; run `npm run build` 
 ./gradlew runClient           # play it
 ```
 
+The castle is one layout in `src/castle.mjs`, written by `tools/structure.mjs` as a Bedrock `.mcstructure` (placed by a world-generation feature) and as a Java structure template (placed by a jigsaw structure). Bedrock features can't place entities, so on Bedrock a marker block under the king's spot calls him up the first time the castle is near a player, then turns into floor; on Java he is in the template. `tools/castle-art.mjs` draws the castle for the website.
+
 Each monster is one spec: stats, traits (fire immune, lava, swims, flies, hurt by water, no fall damage, undead, burns in the sun, blast-proof), a power, spawn rules, a body built with `src/lib/giant.mjs`, texture recipes and animations. On Bedrock, armour, fireballs, arrows and teleporting are entity components, and the other powers (burning, slams, soaking, gusts, roars, blinking, summoning, blasts) are in the Script API code in `src/packs/behavior_pack/scripts/main.js`, which reads the numbers from the generated `scripts/data.js`. On Java, one `ElementalMonster` class (with flying and swimming subclasses) reads the same numbers from `data/monsters/species.json`. `tools/java.mjs` writes the shared models, animations, textures, lang files, loot tables and species data to `java/src/generated/resources`.
 
 | Path | What it is |
 | --- | --- |
 | `src/monsters/` | The eleven monsters: stats, power, spawning, model, texture recipe and animations |
+| `src/castle.mjs` | The Zombie King's castle: one block layout for both editions |
 | `src/items.mjs` | The eleven trophies the monsters drop |
 | `src/i18n.mjs` | English and Danish texts for the game and the website |
 | `src/lib/` | Generators: the giant body plan, model + UV packing, procedural and elemental textures, animations, entity JSON |

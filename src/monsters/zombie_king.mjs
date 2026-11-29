@@ -60,6 +60,8 @@ export default {
   followRange: 32,
   xp: 25,
   power: 'summon',
+  // Lives in a castle (src/castle.mjs) as well as roaming the Overworld at night.
+  castle: true,
   summon: { radius: 12, count: 3, max: 6, cooldown: 15 },
   traits: { undead: true },
   spawn: [

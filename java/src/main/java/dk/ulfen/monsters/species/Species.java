@@ -38,7 +38,9 @@ public record Species(
 	Sounds sounds,
 	List<Spawn> spawn,
 	List<String> egg,
-	List<String> animations
+	List<String> animations,
+	boolean castle,
+	int homeRadius
 ) {
 	public record Traits(boolean fireImmune, boolean lava, boolean swims, boolean flies, boolean waterSensitive, boolean noFall,
 		boolean undead, boolean burnsInDaylight, boolean blastProof) {}

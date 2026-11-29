@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { NS } from '../src/lib/constants.mjs';
 import { eggIcon } from '../src/lib/texture.mjs';
 import { lootPools } from '../src/lib/behavior.mjs';
+import { CASTLE, CASTLE_LOOT, CASTLE_ROLLS, castleJavaTemplate } from './structure.mjs';
 
 const BEDROCK_TO_JAVA_SOUNDS = {
   'mob.ravager.ambient': 'entity.ravager.ambient',
@@ -97,6 +98,8 @@ function speciesRecord(m) {
     spawn: m.spawn.map((s) => ({ biomes: s.biomes, placement: s.placement, weight: s.weight, min: s.group[0], max: s.group[1] })),
     egg: m.egg,
     animations: Object.keys(m.anims),
+    castle: !!m.castle,
+    homeRadius: m.castle ? CASTLE.homeRadius : 0,
   };
 }
 
@@ -140,6 +143,55 @@ async function itemModel(A, id, parent) {
   await write(join(A, 'items', `${id}.json`), { model: { type: 'minecraft:model', model: `${NS}:item/${id}` } });
 }
 
+/**
+ * The Zombie King's castle as a jigsaw structure of one piece: the template (with
+ * the king and his treasure chest in it), where it may generate, and how often.
+ */
+async function buildCastle(D) {
+  await write(join(D, 'structure', 'castle.nbt'), castleJavaTemplate());
+  await write(join(D, 'worldgen', 'template_pool', 'castle.json'), {
+    elements: [{
+      weight: 1,
+      element: { element_type: 'minecraft:single_pool_element', location: `${NS}:castle`, processors: { processors: [] }, projection: 'rigid' },
+    }],
+    fallback: 'minecraft:empty',
+  });
+  await write(join(D, 'worldgen', 'structure', 'castle.json'), {
+    type: 'minecraft:jigsaw',
+    biomes: `#${NS}:has_structure/castle`,
+    step: 'surface_structures',
+    spawn_overrides: {},
+    terrain_adaptation: 'beard_thin',
+    start_pool: `${NS}:castle`,
+    size: 1,
+    // The template has a foundation under the ground floor.
+    start_height: { absolute: -CASTLE.skirt },
+    project_start_to_heightmap: 'WORLD_SURFACE_WG',
+    max_distance_from_center: 80,
+    use_expansion_hack: false,
+  });
+  await write(join(D, 'worldgen', 'structure_set', 'castles.json'), {
+    structures: [{ structure: `${NS}:castle`, weight: 1 }],
+    placement: {
+      type: 'minecraft:random_spread', spacing: CASTLE.javaSpacing, separation: CASTLE.javaSeparation, salt: 572918341,
+      exclusion_zone: { other_set: 'minecraft:villages', chunk_count: 6 },
+    },
+  });
+  await write(join(D, 'tags', 'worldgen', 'biome', 'has_structure', 'castle.json'), {
+    values: ['#minecraft:is_forest', '#minecraft:is_taiga', 'minecraft:plains', 'minecraft:sunflower_plains', 'minecraft:meadow', 'minecraft:savanna', 'minecraft:desert', 'minecraft:snowy_plains'],
+  });
+  await write(join(D, 'loot_table', 'chests', 'castle.json'), {
+    type: 'minecraft:chest',
+    pools: [{
+      rolls: { type: 'minecraft:uniform', min: CASTLE_ROLLS[0], max: CASTLE_ROLLS[1] },
+      entries: CASTLE_LOOT.map((l) => ({
+        type: 'minecraft:item', name: javaItem(l.item), weight: l.weight,
+        functions: [{ function: 'minecraft:set_count', count: { type: 'minecraft:uniform', min: l.min, max: l.max } }],
+      })),
+    }],
+  });
+}
+
 export async function buildJava({ monsters, models, items, recipes, langs, icon, OUT }) {
   await rm(OUT, { recursive: true, force: true });
   const A = join(OUT, 'assets', NS);
@@ -170,6 +222,8 @@ export async function buildJava({ monsters, models, items, recipes, langs, icon,
     const [name, body] = javaRecipe(recipe);
     await write(join(D, 'recipe', `${name}.json`), body);
   }
+
+  await buildCastle(D);
 
   // Language files: Bedrock keys -> Java keys.
   for (const [locale, entries] of Object.entries(langs)) {

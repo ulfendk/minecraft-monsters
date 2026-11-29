@@ -31,7 +31,10 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -422,6 +425,19 @@ public class ElementalMonster extends Monster implements GeoEntity, RangedAttack
 	@Override
 	public boolean isSensitiveToWater() {
 		return species().traits().waterSensitive();
+	}
+
+	/**
+	 * Zombie King: the one that comes with its castle stays forever and keeps close
+	 * to its throne room (the same as on Bedrock, where it is "enthroned").
+	 */
+	@Override
+	public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, @Nullable SpawnGroupData data) {
+		if (reason == EntitySpawnReason.STRUCTURE && species().castle()) {
+			this.setPersistenceRequired();
+			this.setHomeTo(this.blockPosition(), species().homeRadius());
+		}
+		return super.finalizeSpawn(level, difficulty, reason, data);
 	}
 
 	@Override

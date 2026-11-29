@@ -40,6 +40,10 @@ for (const m of monsters) {
 // All of them side by side, for the README.
 const lineupCell = 240;
 await writeFile(join(OUT, 'img', 'lineup.png'), sheet(monsters.map((m) => render(models[m.id].geo.geometry, models[m.id].texture, { yaw: 35, size: lineupCell, scale: 3, floor: true })), { cols: 8, cell: lineupCell }));
+// The Zombie King's castle, outside and cut away.
+const { castleArt } = await import('./castle-art.mjs');
+await writeFile(join(OUT, 'img', 'castle.png'), castleArt({ a: 10 }));
+await writeFile(join(OUT, 'img', 'castle_inside.png'), castleArt({ a: 10, cut: 3 }));
 for (const item of items) await writeFile(join(OUT, 'img', 'items', `${item.id}.png`), upscale(item.icon, 4));
 await copyFile(join(RP, 'pack_icon.png'), join(OUT, 'img', 'icon.png'));
 await copyFile(join(RP, 'pack_icon.png'), join(OUT, 'favicon.png'));
@@ -163,6 +167,10 @@ h3.edition { margin: 18px 0 10px; font: 700 1.15rem/1.2 system-ui, -apple-system
 .card-body { padding: 14px 16px 16px; }
 .card h3 { margin: 0; font: 700 1.3rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .card p { margin: 0 0 10px; }
+.castle { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.castle figure { margin: 0; background: linear-gradient(180deg, #16203a 0, #3a5070 100%); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.castle img { width: 100%; height: auto; image-rendering: pixelated; }
+.castle figcaption { color: #e8e4f0; font-size: .92rem; padding-top: 6px; }
 .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .feature { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
 .feature h3 { margin: 0 0 6px; font: 700 1.1rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -230,6 +238,15 @@ ${t.upgradeSteps.map((step) => `      <li>${step}</li>`).join('\n')}
     <h2>${esc(t.monstersTitle)}</h2>
     <p class="lede">${esc(t.monstersLede)}</p>
     <div class="grid">${monsterHtml}
+    </div>
+  </section>
+
+  <section id="castle">
+    <h2>${esc(t.castleTitle)}</h2>
+    <p class="lede">${esc(t.castleLede)}</p>
+    <div class="castle">
+      <figure><img src="${up}img/castle.png" alt="${esc(t.castleTitle)}" loading="lazy" width="464" height="384"><figcaption>${esc(t.castleOutside)}</figcaption></figure>
+      <figure><img src="${up}img/castle_inside.png" alt="" loading="lazy" width="464" height="384"><figcaption>${esc(t.castleInside)}</figcaption></figure>
     </div>
   </section>
 

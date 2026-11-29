@@ -10,6 +10,7 @@ const GAME = {
     itemGroup: 'Elemental Monsters',
     roar: 'The Demon Brute roars!',
     summon: 'The Zombie King calls up his subjects!',
+    castleHeart: 'Castle Heart',
   },
   da_DK: {
     description: 'Fire blokke høje sten-, lava-, jord-, vand-, luft- og ildmonstre, to dæmoner, en zombiekonge, en skeletmutant og en mutantcreeper.',
@@ -17,6 +18,7 @@ const GAME = {
     itemGroup: 'Elementmonstre',
     roar: 'Dæmonkæmpen brøler!',
     summon: 'Zombiekongen kalder sine undersåtter frem!',
+    castleHeart: 'Slottets hjerte',
   },
 };
 
@@ -61,6 +63,7 @@ export function langEntries(locale, { monsters, items, version }) {
     ...items.map((i) => [`item.${NS}:${i.id}.name`, n.items[i.id]]),
     [`${NS}.roar`, g.roar],
     [`${NS}.summon`, g.summon],
+    [`tile.${NS}:castle_heart.name`, g.castleHeart],
     [`itemGroup.${NS}`, g.itemGroup],
   ];
 }
@@ -122,10 +125,14 @@ const en = {
     fire_elemental: ['Deserts and badlands at night, and the Nether Wastes.', 'Throws bursts of fireballs from a distance. It can’t be burned – but water and rain hurt it.'],
     demon_brute: ['Crimson Forests and Soul Sand Valleys.', 'Can’t be burned. Every few seconds it roars, hurting and throwing back everyone close by.'],
     demon_imp: ['All over the Nether, and rarely the Overworld at night.', 'Quick and can’t be burned. It blinks from place to place, and when you hit it, it may vanish and appear behind you.'],
-    zombie_king: ['Anywhere in the Overworld at night.', 'Undead. When it sees you, it raises its arms and calls zombies up out of the ground to fight for it. Its crown keeps the sun off.'],
+    zombie_king: ['His castle, and anywhere in the Overworld at night.', 'Undead. When it sees you, it raises its arms and calls zombies up out of the ground to fight for it. Its crown keeps the sun off.'],
     skeletal_mutant: ['The Overworld at night, caves, and Soul Sand Valleys.', 'Undead, with four arms and a bow of bone: it looses volleys of three arrows. Burns in the sun.'],
     mutant_creeper: ['Anywhere in the Overworld at night.', 'Get close and it hisses, swells up and explodes – without dying. Explosions can’t hurt it, and it does it again a few seconds later. Like a creeper, it blows holes in the ground.'],
   },
+  castleTitle: 'The Zombie King’s castle',
+  castleLede: 'Out on the plains, in forests, taigas, savannas and deserts stand ruined castles of mossy stone: a curtain wall with four towers and a gate, and a keep at the back. In the throne room a red carpet runs up to a golden throne – and the Zombie King stands in front of it, waiting. He never leaves his castle for long. Beside the throne is his treasure chest: gold, emeralds, golden apples and, with luck, a diamond. The castles generate in newly explored land.',
+  castleOutside: 'From outside: the gate is in the front wall.',
+  castleInside: 'Cut away: the throne room, the king and his treasure.',
   featuresTitle: 'How to survive them',
   features: [
     ['Rock Golem', 'Strong weapons and patience: it hits very hard but walks slowly. Keep your distance between blows.'],
@@ -133,7 +140,7 @@ const en = {
     ['Water and fire', 'Water Elementals are much weaker on land. Fire Elementals hate water: fight one in the rain or splash it into a river.'],
     ['Air Elemental', 'Feather Falling boots, or a water bucket ready to catch your fall.'],
     ['Demons', 'Bring a shield and back off when the Brute rears up to roar. Imps teleport: fight with your back to a wall.'],
-    ['Undead', 'Smite works on the Zombie King and the Skeletal Mutant. Kill the king fast before his subjects pile up, and lure the mutant out into the sun – or hide behind a shield from its arrows.'],
+    ['Undead', 'Smite works on the Zombie King and the Skeletal Mutant. Storm the castle in daylight, when his subjects burn, and kill the king fast before they pile up, and lure the mutant out into the sun – or hide behind a shield from its arrows.'],
     ['Mutant Creeper', 'When it hisses, run! Fight it with a bow, step back each time it starts to swell, and keep it away from your house.'],
     ['Peaceful', 'On Peaceful difficulty the monsters never spawn and never hunt players.'],
   ],
@@ -193,10 +200,14 @@ const da = {
     fire_elemental: ['Ørkener og badlands om natten og Nether-ødemarker.', 'Kaster salver af ildkugler på afstand. Den kan ikke brænde – men vand og regn gør ondt på den.'],
     demon_brute: ['Karmoisinskove og sjælesanddale.', 'Kan ikke brænde. Med få sekunders mellemrum brøler den, så alle tæt på bliver såret og kastet tilbage.'],
     demon_imp: ['Over hele Nether og en sjælden gang i Oververdenen om natten.', 'Hurtig og kan ikke brænde. Den springer fra sted til sted, og når du rammer den, kan den forsvinde og dukke op bag dig.'],
-    zombie_king: ['Overalt i Oververdenen om natten.', 'Udød. Når den ser dig, løfter den armene og kalder zombier op af jorden, som kæmper for den. Kronen skærmer den mod solen.'],
+    zombie_king: ['Sit slot, og overalt i Oververdenen om natten.', 'Udød. Når den ser dig, løfter den armene og kalder zombier op af jorden, som kæmper for den. Kronen skærmer den mod solen.'],
     skeletal_mutant: ['Oververdenen om natten, huler og sjælesanddale.', 'Udød, med fire arme og en bue af knogle: den skyder salver af tre pile. Brænder i solen.'],
     mutant_creeper: ['Overalt i Oververdenen om natten.', 'Kommer du tæt på, hvæser den, svulmer op og eksploderer – uden at dø. Eksplosioner kan ikke skade den, og få sekunder senere gør den det igen. Ligesom en creeper sprænger den huller i jorden.'],
   },
+  castleTitle: 'Zombiekongens slot',
+  castleLede: 'Ude på sletterne, i skove, tajga, savanner og ørkener står forfaldne slotte af mosgroet sten: en ringmur med fire tårne og en port og et borgtårn bagerst. I tronsalen løber en rød løber op til en gylden trone – og foran den står Zombiekongen og venter. Han forlader aldrig sit slot ret længe. Ved siden af tronen står hans skattekiste: guld, smaragder, gyldne æbler og, med lidt held, en diamant. Slottene dukker op i nyudforsket land.',
+  castleOutside: 'Udefra: porten er i den forreste mur.',
+  castleInside: 'Skåret over: tronsalen, kongen og hans skat.',
   featuresTitle: 'Sådan overlever du dem',
   features: [
     ['Stengolem', 'Stærke våben og tålmodighed: den slår meget hårdt, men går langsomt. Hold afstand mellem slagene.'],
@@ -204,7 +215,7 @@ const da = {
     ['Vand og ild', 'Vandelementarer er meget svagere på land. Ildelementarer hader vand: kæmp mod en i regnvejr, eller lok den ud i en flod.'],
     ['Luftelementar', 'Støvler med Fjerfald, eller en vandspand klar til at gribe dit fald.'],
     ['Dæmoner', 'Tag et skjold med, og træk dig tilbage, når kæmpen rejser sig for at brøle. Plageånder teleporterer: kæmp med ryggen mod en mur.'],
-    ['Udøde', 'Smite (Hellig) virker på zombiekongen og skeletmutanten. Dræb kongen hurtigt, før hans undersåtter hober sig op, og lok mutanten ud i solen – eller gem dig bag et skjold for dens pile.'],
+    ['Udøde', 'Smite (Hellig) virker på zombiekongen og skeletmutanten. Storm slottet om dagen, når hans undersåtter brænder, og dræb kongen hurtigt, før de hober sig op, og lok mutanten ud i solen – eller gem dig bag et skjold for dens pile.'],
     ['Mutantcreeper', 'Når den hvæser, så løb! Kæmp mod den med bue, træd tilbage, hver gang den begynder at svulme op, og hold den væk fra dit hus.'],
     ['Fredelig', 'På sværhedsgraden Fredelig dukker monstrene aldrig op og jager aldrig spillere.'],
   ],

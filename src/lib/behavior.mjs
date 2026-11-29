@@ -6,6 +6,7 @@
 // and partly in the Script API (scripts/main.js: burning, slams, gusts, roars,
 // summoning and blasts).
 import { NS } from './constants.mjs';
+import { CASTLE } from '../castle.mjs';
 
 /** Prefix vanilla items with minecraft: and our own with the namespace. */
 export const itemId = (name) => (name.includes(':') ? name : `minecraft:${name}`);
@@ -101,12 +102,34 @@ function hazards(m) {
   return conditions.length ? { 'minecraft:hurt_on_condition': { damage_conditions: conditions } } : {};
 }
 
+/**
+ * A monster that lives in a castle (the Zombie King) normally despawns like any
+ * other, but the one summoned on its throne (scripts/main.js) is enthroned: it
+ * never despawns and keeps close to its throne room.
+ */
+const DESPAWN = { 'minecraft:despawn': { despawn_from_distance: {} } };
+
+function castleGroups(m) {
+  if (!m.castle) return {};
+  return {
+    component_groups: {
+      [`${NS}:roaming`]: DESPAWN,
+      [`${NS}:enthroned`]: { 'minecraft:home': { restriction_radius: CASTLE.homeRadius, restriction_type: 'random_movement' } },
+    },
+    events: {
+      'minecraft:entity_spawned': { add: { component_groups: [`${NS}:roaming`] } },
+      [`${NS}:enthrone`]: { remove: { component_groups: [`${NS}:roaming`] }, add: { component_groups: [`${NS}:enthroned`] } },
+    },
+  };
+}
+
 export function buildEntity(m) {
   const t = m.traits;
   return {
     format_version: '1.21.90',
     'minecraft:entity': {
       description: { identifier: `${NS}:${m.id}`, spawn_category: 'monster', is_spawnable: true, is_summonable: true },
+      ...castleGroups(m),
       components: {
         'minecraft:type_family': { family: [m.id, NS, 'monster', ...(t.undead ? ['undead'] : []), 'mob'] },
         'minecraft:collision_box': { width: m.size[0], height: m.size[1] },
@@ -122,7 +145,7 @@ export function buildEntity(m) {
         'minecraft:is_hidden_when_invisible': {},
         'minecraft:breathable': t.swims ? { total_supply: 15, suffocate_time: 0, breathes_water: true, breathes_air: true } : { total_supply: 15, suffocate_time: 0 },
         'minecraft:pushable': { is_pushable: true, is_pushable_by_piston: true },
-        'minecraft:despawn': { despawn_from_distance: {} },
+        ...(m.castle ? {} : DESPAWN),
         'minecraft:conditional_bandwidth_optimization': {},
         ...(t.fireImmune ? { 'minecraft:fire_immune': {} } : {}),
         ...(t.burnsInDaylight ? { 'minecraft:burns_in_daylight': {} } : {}),

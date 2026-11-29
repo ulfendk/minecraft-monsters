@@ -31,3 +31,8 @@ const cell = Math.ceil(4.2 * 16 * scale * 1.15);
 const side = (id) => render(models[id].geo.geometry, models[id].texture, { size: cell, scale, floor: true, yaw: 35 });
 await writeFile(join(OUT, 'sheet.png'), sheet(monsters.map((m) => side(m.id)), { cols: 4, cell }));
 console.log(`Wrote previews to ${OUT}/`);
+
+// The Zombie King's castle, from outside and cut away above the ground floor.
+const { castleArt } = await import('./castle-art.mjs');
+await writeFile(join(OUT, 'castle.png'), castleArt({ background: '#ece2c8' }));
+await writeFile(join(OUT, 'castle_inside.png'), castleArt({ background: '#ece2c8', cut: 3 }));

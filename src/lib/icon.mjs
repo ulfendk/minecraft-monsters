@@ -79,3 +79,19 @@ export function packIcon(scale = 8) {
   }
   return PNG.sync.write(png);
 }
+
+/**
+ * 16x16 polished blackstone bricks for the castle's marker block, so it looks like
+ * the rest of the keep's floor.
+ */
+export function castleHeartTexture() {
+  const png = new PNG({ width: 16, height: 16 });
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const row = Math.floor(y / 4), offset = row % 2 ? 4 : 0;
+    const mortar = y % 4 === 3 || (x + offset) % 8 === 7;
+    const n = ((x * 7 + y * 13) % 5) / 40;
+    const c = mortar ? hex('#1c181c') : mix(hex('#3a3238'), hex('#4a4248'), n * 4);
+    png.data.set(c, (y * 16 + x) * 4);
+  }
+  return PNG.sync.write(png);
+}

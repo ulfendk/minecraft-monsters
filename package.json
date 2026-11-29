@@ -1,6 +1,6 @@
 {
   "name": "elemental-monsters",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Elemental Monsters: four block tall rock, lava, earth, water, air and fire monsters and two demons. A Minecraft Bedrock add-on and Java Edition mod.",
   "private": true,
   "type": "module",

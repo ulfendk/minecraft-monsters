@@ -11,7 +11,11 @@ import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.registries.Registries;
+import java.util.List;
 
 /**
  * Server-side checks run by `./gradlew runGameTest` (and in CI): sizes, immunities
@@ -182,6 +186,37 @@ public class MonsterGameTests {
 			if (!helper.getBlockState(wall).isAir()) helper.fail("The blast did not break the stone next to it");
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * The Zombie King's castle loads as a structure, and its template brings the king
+	 * and his treasure chest (the test runs inside the castle itself).
+	 */
+	@GameTest(structure = "monsters:castle", maxTicks = 100)
+	public void castle(GameTestHelper helper) {
+		if (helper.getLevel().registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(MonsterRegistry.id("castle")) == null) helper.fail("No castle structure");
+		if (helper.getLevel().registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).getValue(MonsterRegistry.id("castles")) == null) helper.fail("No castle structure set");
+		AABB area = helper.getBounds();
+		List<ElementalMonster> kings = helper.getLevel().getEntitiesOfClass(ElementalMonster.class, area, m -> m.species().id().equals("zombie_king"));
+		if (kings.size() != 1) helper.fail(kings.size() + " kings in the castle, expected 1");
+		if (!kings.get(0).isPersistenceRequired()) helper.fail("The castle's king may despawn");
+		boolean chest = BlockPos.betweenClosedStream(area.deflate(0.5)).anyMatch(p -> helper.getLevel().getBlockState(p).is(Blocks.CHEST));
+		if (!chest) helper.fail("No treasure chest in the castle");
+		helper.succeed();
+	}
+
+	/** A Zombie King placed with a castle stays forever and keeps to his throne room. */
+	@GameTest(maxTicks = 100)
+	public void castleKingStays(GameTestHelper helper) {
+		ElementalMonster king = MonsterRegistry.type("zombie_king").spawn(helper.getLevel(), helper.absolutePos(new BlockPos(2, 1, 2)), EntitySpawnReason.STRUCTURE);
+		ElementalMonster roamer = MonsterRegistry.type("zombie_king").spawn(helper.getLevel(), helper.absolutePos(new BlockPos(5, 1, 5)), EntitySpawnReason.NATURAL);
+		if (king == null || roamer == null) {
+			helper.fail("Could not spawn the kings");
+			return;
+		}
+		if (!king.isPersistenceRequired() || !king.hasHome()) helper.fail("The castle's king may wander off or despawn");
+		if (roamer.isPersistenceRequired() || roamer.hasHome()) helper.fail("A roaming king is tied to a castle");
+		helper.succeed();
 	}
 
 	/** They hunt villagers (and players, through the same kind of goal). */

@@ -1,5 +1,5 @@
-import { GameMode, ItemStack, system, world } from '@minecraft/server';
-import { ITEMS, MONSTERS } from './data.js';
+import { Difficulty, GameMode, ItemStack, system, world } from '@minecraft/server';
+import { CASTLE, ITEMS, MONSTERS } from './data.js';
 
 const NS = 'monsters';
 const DIMENSIONS = ['overworld', 'nether', 'the_end'];
@@ -219,6 +219,57 @@ system.runInterval(() => {
   }
 }, 5);
 
+// ---------------------------------------------------------------- the castle
+
+const CASTLE_HEART = `${NS}:castle_heart`;
+const KEEP_FLOOR = 'minecraft:polished_blackstone_bricks';
+
+/**
+ * The marker block under the king's spot in his castle's throne room. Castles that
+ * generate with the world can't bring entities with them, so the first time the
+ * castle is near a player (its chunk ticks), the marker calls up the king and turns
+ * into an ordinary floor block. Not on Peaceful: it waits until there are monsters.
+ */
+function enthroneKing(block) {
+  if (block.typeId !== CASTLE_HEART || world.getDifficulty() === Difficulty.Peaceful) return;
+  const { x, y, z } = block.location;
+  const king = block.dimension.spawnEntity(`${NS}:zombie_king`, { x: x + 0.5, y: y + 1, z: z + 0.5 });
+  king.triggerEvent(`${NS}:enthrone`);
+  block.setType(KEEP_FLOOR);
+}
+
+system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
+  // Ticks every second or two; random ticks are a fallback in case the regular tick
+  // isn't scheduled for blocks a structure put down.
+  const crown = ({ block }) => safely(() => enthroneKing(block));
+  blockComponentRegistry.registerCustomComponent(CASTLE_HEART, { onTick: crown, onRandomTick: crown });
+});
+
+/**
+ * Used by tools/bds-test.sh: `scriptevent monsters:castletest` puts a castle down
+ * and checks a little later that the king came, the marker is gone and the
+ * treasure chest is there.
+ */
+function castleTest() {
+  const dim = world.getDimension('overworld');
+  const corner = { x: 24, y: -64, z: 24 };
+  const structure = world.structureManager.get(`${NS}:castle`);
+  if (!structure) return console.log('[Elemental Monsters] castle FAIL: no castle structure');
+  world.structureManager.place(structure, dim, corner);
+  const marker = { x: corner.x + CASTLE.marker[0], y: corner.y + CASTLE.marker[1], z: corner.z + CASTLE.marker[2] };
+  const chest = { x: corner.x + CASTLE.chest[0], y: corner.y + CASTLE.skirt + CASTLE.chest[1], z: corner.z + CASTLE.chest[2] };
+  system.runTimeout(() => {
+    const problems = [];
+    const kings = dim.getEntities({ type: `${NS}:zombie_king`, location: { x: marker.x + 0.5, y: marker.y + 1, z: marker.z + 0.5 }, maxDistance: 4 });
+    if (kings.length !== 1) problems.push(`${kings.length} kings on the throne, expected 1`);
+    const floor = dim.getBlock(marker)?.typeId;
+    if (floor !== KEEP_FLOOR) problems.push(`the marker is ${floor}, expected ${KEEP_FLOOR}`);
+    const box = dim.getBlock(chest)?.typeId;
+    if (box !== 'minecraft:chest') problems.push(`no treasure chest (found ${box})`);
+    console.log(problems.length ? `[Elemental Monsters] castle FAIL: ${problems.join('; ')}` : `[Elemental Monsters] castle PASS: ${structure.size.x}x${structure.size.y}x${structure.size.z}`);
+  }, 100);
+}
+
 // ---------------------------------------------------------------- self test
 
 /**
@@ -267,6 +318,7 @@ function selfTest() {
 
 system.afterEvents.scriptEventReceive.subscribe((event) => {
   if (event.id === `${NS}:selftest`) selfTest();
+  if (event.id === `${NS}:castletest`) safely(castleTest);
 });
 
 world.afterEvents.worldLoad.subscribe(() => console.log('[Elemental Monsters] loaded'));
