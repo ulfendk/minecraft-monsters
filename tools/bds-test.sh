@@ -69,7 +69,10 @@ sleep 5
 send scriptevent monsters:selftest
 sleep 3
 send scriptevent monsters:castletest
-sleep 8
+for _ in $(seq 1 40); do
+  docker logs "$NAME" 2>&1 | grep -qE "castle (PASS|FAIL)" && break
+  sleep 1
+done
 LOG=$(docker logs "$NAME" 2>&1)
 echo "$LOG" | grep -iE "monsters|elemental|error|warn|\[Scripting\]" | grep -vE "send-command|^\s*$" | tail -100 || true
 

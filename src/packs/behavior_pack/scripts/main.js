@@ -259,7 +259,10 @@ function castleTest() {
   const marker = { x: corner.x + CASTLE.marker[0], y: corner.y + CASTLE.marker[1], z: corner.z + CASTLE.marker[2] };
   const chest = { x: corner.x + CASTLE.chest[0], y: corner.y + CASTLE.skirt + CASTLE.chest[1], z: corner.z + CASTLE.chest[2] };
   const vault = { x: corner.x + CASTLE.vaultChest[0], y: corner.y + CASTLE.skirt + CASTLE.vaultChest[1], z: corner.z + CASTLE.vaultChest[2] };
-  system.runTimeout(() => {
+  // The marker ticks every second or two once its chunk is ticking; a slow server
+  // can take a while, so check every second for up to 30 s.
+  let tries = 0;
+  const check = system.runInterval(() => {
     const problems = [];
     const kings = dim.getEntities({ type: `${NS}:zombie_king`, location: { x: marker.x + 0.5, y: marker.y + 1, z: marker.z + 0.5 }, maxDistance: 4 });
     if (kings.length !== 1) problems.push(`${kings.length} kings on the throne, expected 1`);
@@ -269,8 +272,10 @@ function castleTest() {
     if (box !== 'minecraft:chest') problems.push(`no treasure chest (found ${box})`);
     const hidden = dim.getBlock(vault)?.typeId;
     if (hidden !== 'minecraft:chest') problems.push(`no chest in the hidden vault (found ${hidden})`);
-    console.log(problems.length ? `[Elemental Monsters] castle FAIL: ${problems.join('; ')}` : `[Elemental Monsters] castle PASS: ${structure.size.x}x${structure.size.y}x${structure.size.z}`);
-  }, 100);
+    if (problems.length && ++tries < 30) return;
+    system.clearRun(check);
+    console.log(problems.length ? `[Elemental Monsters] castle FAIL: ${problems.join('; ')}` : `[Elemental Monsters] castle PASS: ${structure.size.x}x${structure.size.y}x${structure.size.z} after ${tries + 1} s`);
+  }, 20);
 }
 
 // ---------------------------------------------------------------- self test
